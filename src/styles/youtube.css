@@ -1,0 +1,387 @@
+/* ==========================================================================
+   Authentic YouTube UI Styles (Home Feed, Shorts Shelf, Channel Page)
+   ========================================================================== */
+
+.yt-page {
+  background: var(--yt-bg);
+  color: var(--yt-text-primary);
+  min-height: 640px;
+  display: flex;
+  flex-direction: column;
+}
+
+.yt-navbar {
+  height: 56px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--yt-border);
+}
+
+.yt-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: -0.03em;
+  color: var(--yt-text-primary);
+}
+
+.yt-logo-play {
+  width: 28px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--yt-red);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+}
+
+.yt-search-mock {
+  flex: 1;
+  max-width: 440px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--yt-border);
+  background: transparent;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--yt-text-secondary);
+  font-size: 13.5px;
+}
+
+/* Slot Assignment Strip */
+.yt-slot-bar {
+  padding: 10px 20px;
+  background: var(--yt-surface);
+  border-bottom: 1px solid var(--yt-border);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  font-size: 12px;
+}
+
+.yt-slot-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--yt-text-secondary);
+}
+
+.yt-slot-select {
+  background: var(--yt-bg);
+  color: var(--yt-text-primary);
+  border: 1px solid var(--yt-border);
+  border-radius: 6px;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  max-width: 150px;
+  white-space: nowrap;
+}
+
+.yt-content {
+  padding: 18px 22px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.yt-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.yt-chip {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--yt-chip-bg);
+  color: var(--yt-text-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.yt-chip.active {
+  background: var(--yt-chip-active-bg);
+  color: var(--yt-chip-active-text);
+  font-weight: 600;
+}
+
+/* YouTube Video Feed Grid */
+.yt-video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 22px 16px;
+}
+
+.yt-video-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.yt-thumb-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--yt-thumb-bg);
+}
+
+.yt-thumb-wrap.is-user {
+  box-shadow: 0 0 0 2px rgba(255, 0, 51, 0.5);
+}
+
+.yt-media-cover {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.yt-media-cover.pixelated {
+  image-rendering: pixelated;
+}
+
+.yt-duration-badge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.82);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  z-index: 4;
+}
+
+.yt-video-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.yt-avatar-circle {
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--yt-thumb-bg);
+}
+
+.yt-video-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.32;
+  color: var(--yt-text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.yt-video-sub {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--yt-text-secondary);
+  line-height: 1.35;
+}
+
+/* Shorts Shelf */
+.yt-shorts-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--yt-text-primary);
+}
+
+.yt-shorts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 14px;
+}
+
+.yt-short-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.yt-short-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--yt-thumb-bg);
+}
+
+.yt-short-thumb.is-user {
+  box-shadow: 0 0 0 2px rgba(255, 0, 51, 0.55);
+}
+
+.yt-short-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--yt-text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Channel Page */
+.yt-banner-frame {
+  position: relative;
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--yt-thumb-bg);
+  border: 1px solid var(--yt-border);
+}
+
+.yt-banner-frame.mode-desktop {
+  aspect-ratio: 2560 / 423;
+}
+
+.yt-banner-frame.mode-tv {
+  aspect-ratio: 16 / 9;
+}
+
+.yt-banner-frame.mode-mobile {
+  aspect-ratio: 1546 / 423;
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+/* Official YouTube Banner Safe-Zone Overlays */
+.yt-banner-safe-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.yt-safe-band-desktop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 29.375%; /* 423 / 1440 */
+  transform: translateY(-50%);
+  border-top: 1.5px dashed rgba(56, 189, 248, 0.85);
+  border-bottom: 1.5px dashed rgba(56, 189, 248, 0.85);
+  background: rgba(56, 189, 248, 0.06);
+}
+
+.yt-safe-box-tablet {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 72.46%; /* 1855 / 2560 */
+  transform: translateX(-50%);
+  border-left: 1px dashed rgba(168, 85, 247, 0.85);
+  border-right: 1px dashed rgba(168, 85, 247, 0.85);
+}
+
+.yt-safe-box-all {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 60.39%; /* 1546 / 2560 */
+  transform: translateX(-50%);
+  border: 1.5px dashed rgba(250, 204, 21, 0.95);
+  background: rgba(250, 204, 21, 0.08);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 4px;
+}
+
+.yt-safe-label {
+  font-family: var(--studio-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  background: rgba(10, 14, 22, 0.85);
+  color: #fde047;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  white-space: nowrap;
+}
+
+.yt-channel-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.yt-channel-h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--yt-text-primary);
+}
+
+.yt-sub-btn {
+  border: none;
+  border-radius: 999px;
+  background: var(--yt-chip-active-bg);
+  color: var(--yt-chip-active-text);
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 9px 18px;
+  cursor: pointer;
+}
+
+.yt-channel-tabs {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  border-bottom: 1px solid var(--yt-border);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--yt-text-secondary);
+}
+
+.yt-channel-tab {
+  padding: 10px 2px;
+  border-bottom: 2px solid transparent;
+}
+
+.yt-channel-tab.active {
+  color: var(--yt-text-primary);
+  border-bottom-color: var(--yt-text-primary);
+}
+
+.yt-you-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(255, 0, 51, 0.16);
+  color: #ff4d6a;
+  margin-left: 6px;
+  vertical-align: middle;
+}

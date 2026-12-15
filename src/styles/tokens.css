@@ -1,0 +1,390 @@
+/* ==========================================================================
+   Playground Studio Shell Tokens
+   ========================================================================== */
+:root {
+  --studio-bg: #0c0e12;
+  --studio-stage: #11141a;
+  --studio-panel: #13161d;
+  --studio-panel-raised: #1a1e28;
+  --studio-panel-hover: #222836;
+  --studio-border: rgba(255, 255, 255, 0.08);
+  --studio-border-strong: rgba(255, 255, 255, 0.14);
+  --studio-text: #eceff4;
+  --studio-text-muted: #98a2b3;
+  --studio-text-dim: #687385;
+  --studio-accent: #1bd96a;
+  --studio-accent-cf: #f16436;
+  --studio-accent-blue: #4f9cff;
+  --studio-warn: #f59e0b;
+  --studio-danger: #ff496e;
+  --studio-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --studio-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ==========================================================================
+   Exact Modrinth Design Tokens (ported from modrinth/code variables.scss)
+   ========================================================================== */
+.mr-scope {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mr-radius-xs: 0.25rem;
+  --mr-radius-sm: 0.5rem;
+  --mr-radius-md: 0.75rem;
+  --mr-radius-lg: 1rem;
+  --mr-radius-xl: 1.25rem;
+}
+
+.mr-scope[data-mr-theme='dark'] {
+  --mr-surface-1: #16181c;
+  --mr-surface-1-5: #1a1c20;
+  --mr-surface-2: #1d1f23;
+  --mr-surface-2-5: #222429;
+  --mr-surface-3: #27292e;
+  --mr-surface-4: #34363c;
+  --mr-surface-5: #42444a;
+
+  --mr-bg: var(--mr-surface-1);
+  --mr-raised-bg: var(--mr-surface-3);
+  --mr-super-raised-bg: var(--mr-surface-4);
+  --mr-button-bg: var(--mr-surface-4);
+  --mr-button-border: rgba(193, 190, 209, 0.12);
+  --mr-avatar-outline: rgb(255 255 255 / 15%);
+  --mr-divider: var(--mr-surface-4);
+
+  --mr-text-contrast: #ffffff;
+  --mr-text-base: #b0bac5;
+  --mr-text-secondary: #96a2b0;
+  --mr-accent-contrast: #000000;
+
+  --mr-brand: #1bd96a;
+  --mr-brand-highlight: rgba(27, 217, 106, 0.25);
+  --mr-brand-bg: rgba(27, 217, 106, 0.18);
+  --mr-shadow-card: rgba(0, 0, 0, 0.25) 0px 2px 4px 0px;
+  --mr-hover-brightness: 1.12;
+
+  --mr-platform-fabric: #dbb69b;
+  --mr-platform-quilt: #c796f9;
+  --mr-platform-forge: #959eef;
+  --mr-platform-neoforge: #f99e6b;
+}
+
+.mr-scope[data-mr-theme='light'] {
+  --mr-surface-1: #ebebeb;
+  --mr-surface-1-5: #ededed;
+  --mr-surface-2: #f5f5f5;
+  --mr-surface-2-5: #eef1f5;
+  --mr-surface-3: #f8f8f8;
+  --mr-surface-4: #ffffff;
+  --mr-surface-5: #dddddd;
+
+  --mr-bg: var(--mr-surface-1);
+  --mr-raised-bg: var(--mr-surface-3);
+  --mr-super-raised-bg: var(--mr-surface-4);
+  --mr-button-bg: var(--mr-surface-4);
+  --mr-button-border: rgba(161, 161, 161, 0.35);
+  --mr-avatar-outline: rgb(0 0 0 / 10%);
+  --mr-divider: var(--mr-surface-5);
+
+  --mr-text-contrast: #1a202c;
+  --mr-text-base: #2c2e31;
+  --mr-text-secondary: #484d54;
+  --mr-accent-contrast: #ffffff;
+
+  --mr-brand: #00af5c;
+  --mr-brand-highlight: rgba(0, 175, 92, 0.22);
+  --mr-brand-bg: rgba(0, 175, 92, 0.12);
+  --mr-shadow-card: rgba(50, 50, 100, 0.1) 0px 1px 3px 0px, rgba(50, 50, 100, 0.2) 0px 1px 2px 0px;
+  --mr-hover-brightness: 0.96;
+
+  --mr-platform-fabric: #8a7b71;
+  --mr-platform-quilt: #8b61b4;
+  --mr-platform-forge: #5b6197;
+  --mr-platform-neoforge: #dc895c;
+}
+
+.mr-scope[data-mr-theme='oled'] {
+  --mr-surface-1: #000000;
+  --mr-surface-1-5: #050506;
+  --mr-surface-2: #09090a;
+  --mr-surface-2-5: #0c0d11;
+  --mr-surface-3: #101013;
+  --mr-surface-4: #1b1b20;
+  --mr-surface-5: #35363c;
+
+  --mr-bg: var(--mr-surface-1);
+  --mr-raised-bg: var(--mr-surface-3);
+  --mr-super-raised-bg: var(--mr-surface-4);
+  --mr-button-bg: var(--mr-surface-4);
+  --mr-button-border: rgba(193, 190, 209, 0.1);
+  --mr-avatar-outline: rgb(255 255 255 / 5%);
+  --mr-divider: var(--mr-surface-4);
+
+  --mr-text-contrast: #ffffff;
+  --mr-text-base: #b0bac5;
+  --mr-text-secondary: #96a2b0;
+  --mr-accent-contrast: #000000;
+
+  --mr-brand: #1bd96a;
+  --mr-brand-highlight: rgba(27, 217, 106, 0.25);
+  --mr-brand-bg: rgba(27, 217, 106, 0.16);
+  --mr-shadow-card: rgba(0, 0, 0, 0.4) 0px 2px 4px 0px;
+  --mr-hover-brightness: 1.2;
+
+  --mr-platform-fabric: #dbb69b;
+  --mr-platform-quilt: #c796f9;
+  --mr-platform-forge: #959eef;
+  --mr-platform-neoforge: #f99e6b;
+}
+
+.mr-scope[data-mr-theme='retro'] {
+  --mr-surface-1: #191917;
+  --mr-surface-1-5: #11110e;
+  --mr-surface-2: rgb(22, 22, 21);
+  --mr-surface-2-5: #3a3c3e;
+  --mr-surface-3: #232421;
+  --mr-surface-4: #3a3b38;
+  --mr-surface-5: #5a5c58;
+
+  --mr-bg: var(--mr-surface-1);
+  --mr-raised-bg: var(--mr-surface-3);
+  --mr-super-raised-bg: var(--mr-surface-4);
+  --mr-button-bg: #3a3b38;
+  --mr-button-border: rgba(230, 226, 209, 0.12);
+  --mr-avatar-outline: rgb(255 255 255 / 14%);
+  --mr-divider: var(--mr-surface-4);
+
+  --mr-text-contrast: #e6e2d1;
+  --mr-text-base: #c3c4b3;
+  --mr-text-secondary: #9b9e98;
+  --mr-accent-contrast: #ffffff;
+
+  --mr-brand: #4d9227;
+  --mr-brand-highlight: #25421e;
+  --mr-brand-bg: rgba(77, 146, 39, 0.25);
+  --mr-shadow-card: rgba(0, 0, 0, 0.3) 0px 2px 4px 0px;
+  --mr-hover-brightness: 1.12;
+
+  --mr-platform-fabric: #dbb69b;
+  --mr-platform-quilt: #c796f9;
+  --mr-platform-forge: #959eef;
+  --mr-platform-neoforge: #f99e6b;
+}
+
+/* ==========================================================================
+   Authentic CurseForge Design Tokens
+   ========================================================================== */
+.cf-scope {
+  font-family: 'Lato', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.cf-scope[data-cf-theme='dark'] {
+  --cf-bg: #0d0d0d;
+  --cf-surface: #1a1a1a;
+  --cf-surface-hover: #212121;
+  --cf-surface-raised: #262626;
+  --cf-art-bg: #121212;
+  --cf-border: #333333;
+  --cf-border-subtle: #262626;
+  --cf-accent: #f16436;
+  --cf-accent-hover: #ff774a;
+  --cf-accent-soft: rgba(241, 100, 54, 0.16);
+  --cf-text-primary: #ffffff;
+  --cf-text-secondary: #cccccc;
+  --cf-text-muted: #8c8c8c;
+  --cf-pill-bg: #262626;
+  --cf-pill-text: #d4d4d4;
+}
+
+.cf-scope[data-cf-theme='app-dark'] {
+  --cf-bg: #121212;
+  --cf-surface: #1c1c1c;
+  --cf-surface-hover: #242424;
+  --cf-surface-raised: #2a2a2a;
+  --cf-art-bg: #151515;
+  --cf-border: #303030;
+  --cf-border-subtle: #242424;
+  --cf-accent: #f16436;
+  --cf-accent-hover: #ff774a;
+  --cf-accent-soft: rgba(241, 100, 54, 0.18);
+  --cf-text-primary: #f5f5f5;
+  --cf-text-secondary: #bdbdbd;
+  --cf-text-muted: #868686;
+  --cf-pill-bg: #292929;
+  --cf-pill-text: #cfcfcf;
+}
+
+.cf-scope[data-cf-theme='light'] {
+  --cf-bg: #eff1f4;
+  --cf-surface: #ffffff;
+  --cf-surface-hover: #f7f8fa;
+  --cf-surface-raised: #ebedf0;
+  --cf-art-bg: #e5e8ee;
+  --cf-border: #d5dae2;
+  --cf-border-subtle: #e2e6ec;
+  --cf-accent: #e05324;
+  --cf-accent-hover: #f16436;
+  --cf-accent-soft: rgba(241, 100, 54, 0.12);
+  --cf-text-primary: #14171c;
+  --cf-text-secondary: #434956;
+  --cf-text-muted: #6e7787;
+  --cf-pill-bg: #eceff3;
+  --cf-pill-text: #3a404c;
+}
+
+/* ==========================================================================
+   Authentic YouTube Design Tokens
+   ========================================================================== */
+.yt-scope {
+  font-family: 'Roboto', 'Inter', Arial, sans-serif;
+}
+
+.yt-scope[data-yt-theme='dark'] {
+  --yt-bg: #0f0f0f;
+  --yt-surface: #181818;
+  --yt-chip-bg: rgba(255, 255, 255, 0.1);
+  --yt-chip-hover: rgba(255, 255, 255, 0.18);
+  --yt-chip-active-bg: #f1f1f1;
+  --yt-chip-active-text: #0f0f0f;
+  --yt-border: rgba(255, 255, 255, 0.12);
+  --yt-text-primary: #f1f1f1;
+  --yt-text-secondary: #aaaaaa;
+  --yt-red: #ff0033;
+  --yt-thumb-bg: #222222;
+}
+
+.yt-scope[data-yt-theme='light'] {
+  --yt-bg: #ffffff;
+  --yt-surface: #f8f8f8;
+  --yt-chip-bg: rgba(0, 0, 0, 0.05);
+  --yt-chip-hover: rgba(0, 0, 0, 0.1);
+  --yt-chip-active-bg: #0f0f0f;
+  --yt-chip-active-text: #ffffff;
+  --yt-border: rgba(0, 0, 0, 0.1);
+  --yt-text-primary: #0f0f0f;
+  --yt-text-secondary: #606060;
+  --yt-red: #ff0033;
+  --yt-thumb-bg: #e5e5e5;
+}
+
+/* ==========================================================================
+   Authentic Discord Design Tokens
+   ========================================================================== */
+.dc-scope {
+  font-family: 'Inter', 'gg sans', 'Noto Sans', -apple-system, sans-serif;
+  --dc-blurple: #5865f2;
+  --dc-online: #23a55a;
+  --dc-idle: #f0b232;
+  --dc-dnd: #f23f43;
+  --dc-offline: #80848e;
+}
+
+.dc-scope[data-dc-theme='dark'] {
+  --dc-rail: #1e1f22;
+  --dc-sidebar: #2b2d31;
+  --dc-chat: #313338;
+  --dc-user-panel: #232428;
+  --dc-profile-bg: #232428;
+  --dc-profile-inner: #111214;
+  --dc-hover: rgba(78, 80, 88, 0.32);
+  --dc-active: rgba(78, 80, 88, 0.6);
+  --dc-border: rgba(255, 255, 255, 0.06);
+  --dc-input: #383a40;
+  --dc-text-primary: #f2f3f5;
+  --dc-text-secondary: #dbdee1;
+  --dc-text-muted: #949ba4;
+  --dc-role-pill: #2b2d31;
+}
+
+.dc-scope[data-dc-theme='onyx'] {
+  --dc-rail: #070709;
+  --dc-sidebar: #121214;
+  --dc-chat: #1a1a1e;
+  --dc-user-panel: #0e0e11;
+  --dc-profile-bg: #141418;
+  --dc-profile-inner: #0b0b0e;
+  --dc-hover: rgba(255, 255, 255, 0.05);
+  --dc-active: rgba(255, 255, 255, 0.1);
+  --dc-border: rgba(255, 255, 255, 0.06);
+  --dc-input: #222328;
+  --dc-text-primary: #f2f3f5;
+  --dc-text-secondary: #d5d7dc;
+  --dc-text-muted: #8b8f99;
+  --dc-role-pill: #1f2026;
+}
+
+.dc-scope[data-dc-theme='light'] {
+  --dc-rail: #e3e5e8;
+  --dc-sidebar: #f2f3f5;
+  --dc-chat: #ffffff;
+  --dc-user-panel: #ebedef;
+  --dc-profile-bg: #f2f3f5;
+  --dc-profile-inner: #ffffff;
+  --dc-hover: rgba(116, 127, 141, 0.12);
+  --dc-active: rgba(116, 127, 141, 0.22);
+  --dc-border: rgba(6, 6, 7, 0.08);
+  --dc-input: #ebedef;
+  --dc-text-primary: #060607;
+  --dc-text-secondary: #313338;
+  --dc-text-muted: #5c5e66;
+  --dc-role-pill: #e3e5e8;
+}
+
+/* ==========================================================================
+   Authentic Telegram Desktop / Web Design Tokens
+   ========================================================================== */
+.tg-scope {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.tg-scope[data-tg-theme='dark'] {
+  --tg-panel: #17212b;
+  --tg-panel-hover: #202b36;
+  --tg-panel-active: #2b5278;
+  --tg-chat-bg: #0e1621;
+  --tg-bubble-in: #182533;
+  --tg-bubble-out: #2b5278;
+  --tg-input-bg: #242f3d;
+  --tg-border: #101921;
+  --tg-divider: rgba(255, 255, 255, 0.06);
+  --tg-accent: #64b5f6;
+  --tg-badge: #3e546a;
+  --tg-badge-active: #4c9ce2;
+  --tg-text-primary: #f5f5f5;
+  --tg-text-secondary: #d4dee8;
+  --tg-text-muted: #708499;
+}
+
+.tg-scope[data-tg-theme='tinted'] {
+  --tg-panel: #212121;
+  --tg-panel-hover: #2b2b2b;
+  --tg-panel-active: #766ac8;
+  --tg-chat-bg: #0f0f0f;
+  --tg-bubble-in: #212121;
+  --tg-bubble-out: #6d5ce7;
+  --tg-input-bg: #2c2c2c;
+  --tg-border: #161616;
+  --tg-divider: rgba(255, 255, 255, 0.07);
+  --tg-accent: #8774e1;
+  --tg-badge: #3d3d3d;
+  --tg-badge-active: #8774e1;
+  --tg-text-primary: #ffffff;
+  --tg-text-secondary: #dddddd;
+  --tg-text-muted: #8a8a8a;
+}
+
+.tg-scope[data-tg-theme='light'] {
+  --tg-panel: #ffffff;
+  --tg-panel-hover: #f1f3f5;
+  --tg-panel-active: #3390ec;
+  --tg-chat-bg: #dfe9dc;
+  --tg-bubble-in: #ffffff;
+  --tg-bubble-out: #eeffde;
+  --tg-input-bg: #f1f3f5;
+  --tg-border: #dadfe5;
+  --tg-divider: rgba(0, 0, 0, 0.08);
+  --tg-accent: #3390ec;
+  --tg-badge: #c4c9cc;
+  --tg-badge-active: #3390ec;
+  --tg-text-primary: #111111;
+  --tg-text-secondary: #2c3138;
+  --tg-text-muted: #707579;
+}
