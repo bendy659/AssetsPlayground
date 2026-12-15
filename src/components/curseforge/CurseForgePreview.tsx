@@ -1,38 +1,40 @@
+import { useMemo, useState } from 'react'
 import {
   Calendar,
+  Check,
+  ChevronRight,
   Download,
   Flame,
   HardDrive,
+  LayoutGrid,
+  LayoutList,
+  MessageSquare,
   Search,
-  SlidersHorizontal,
+  Send,
   Tag,
+  X,
 } from 'lucide-react'
 import { NEIGHBOR_MODS } from '../../data/demoAssets'
-import { CURSEFORGE_PRESETS } from '../../data/presets'
-import type {
-  CurseForgeTheme,
-  IconAsset,
-  ModMetadata,
-  PageView,
-  PreviewSettings,
-} from '../../types/playground'
+import type { AppTheme, MediaAsset, ModMetadata } from '../../types/playground'
+import { AssetMedia } from '../shell/AssetMedia'
 import { CurseForgeIcon } from './CurseForgeIcon'
 
 interface CurseForgePreviewProps {
-  view: PageView
-  activeAsset: IconAsset
-  assets: IconAsset[]
+  theme: AppTheme
+  activeIcon: MediaAsset
+  activeBanner: MediaAsset | null
+  allIcons: MediaAsset[]
+  allBanners: MediaAsset[]
   metadata: ModMetadata
-  settings: PreviewSettings
-  onSelectAsset: (id: string) => void
 }
 
-interface CfCardEntry {
+interface CfProjectEntry {
   id: string
   title: string
   author: string
   summary: string
   downloads: string
+  downloadsNum: number
   updatedLabel: string
   loaders: string[]
   categories: string[]
@@ -40,67 +42,98 @@ interface CfCardEntry {
   mcVersion: string
   iconSrc: string
   isUser: boolean
-  asset?: IconAsset
-  variantBadge?: string
+  iconAsset?: MediaAsset
 }
 
-const ALL_CF_THEMES: { id: CurseForgeTheme; label: string }[] = [
-  { id: 'dark', label: 'Web Dark (#0D0D0D)' },
-  { id: 'app-dark', label: 'CF App Dark' },
-  { id: 'light', label: 'Light Contrast' },
-]
+interface MockComment {
+  id: string
+  author: string
+  time: string
+  text: string
+}
+
+type CfTab = 'description' | 'comments' | 'files' | 'images' | 'relations'
+type CfSort = 'popularity' | 'downloads' | 'updated'
+type CfNavSection = 'Mods' | 'Modpacks' | 'Resource Packs' | 'Shaders'
+
+const CF_LOADERS = ['Fabric', 'NeoForge', 'Forge', 'Quilt']
+const CF_VERSIONS = ['1.21.4', '1.21.1', '1.20.4']
+
+function parseMetric(raw: string): number {
+  const clean = raw.replace(/,/g, '').trim().toUpperCase()
+  const num = parseFloat(clean)
+  if (Number.isNaN(num)) return 0
+  if (clean.endsWith('M')) return num * 1_000_000
+  if (clean.endsWith('K')) return num * 1_000
+  return num
+}
 
 export function CurseForgePreview({
-  view,
-  activeAsset,
-  assets,
+  theme,
+  activeIcon,
+  activeBanner,
+  allIcons,
+  allBanners,
   metadata,
-  settings,
-  onSelectAsset,
 }: CurseForgePreviewProps) {
-  const buildFeedEntries = (): CfCardEntry[] => {
-    const userCards: CfCardEntry[] = settings.compareAllUploadedInList
-      ? assets.map((asset, index) => ({
-          id: `user-${asset.id}`,
-          title: assets.length > 1 ? `${metadata.title} — ${asset.name}` : metadata.title,
-          author: metadata.author,
-          summary: metadata.summary,
-          downloads: metadata.downloads,
-          updatedLabel: metadata.updatedLabel,
-          loaders: metadata.loaders,
-          categories: metadata.categories,
-          fileSizeLabel: '3.4 MB',
-          mcVersion: '1.21.4',
-          iconSrc: asset.src,
-          isUser: true,
-          asset,
-          variantBadge: `#${index + 1}${asset.id === activeAsset.id ? ' · активная' : ''}`,
-        }))
-      : [
-          {
-            id: `user-${activeAsset.id}`,
-            title: metadata.title,
-            author: metadata.author,
-            summary: metadata.summary,
-            downloads: metadata.downloads,
-            updatedLabel: metadata.updatedLabel,
-            loaders: metadata.loaders,
-            categories: metadata.categories,
-            fileSizeLabel: '3.4 MB',
-            mcVersion: '1.21.4',
-            iconSrc: activeAsset.src,
-            isUser: true,
-            asset: activeAsset,
-            variantBadge: 'Твоя иконка',
-          },
-        ]
+  const [navSection, setNavSection] = useState<CfNavSection>('Mods')
+  const [viewLayout, setViewLayout] = useState<'list' | 'grid'>('list')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState<CfTab>('description')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [sortBy, setSortBy] = useState<CfSort>('popularity')
+  const [filterLoaders, setFilterLoaders] = useState<string[]>([])
+  const [filterVersion, setFilterVersion] = useState<string>('all')
+  const [toastText, setToastText] = useState<string | null>(null)
+  const [lightboxMedia, setLightboxMedia] = useState<MediaAsset | null>(null)
+  const [commentInput, setCommentInput] = useState('')
+  const [comments, setComments] = useState<MockComment[]>([
+    {
+      id: 'c1',
+      author: 'CraftMaster99',
+      time: '4 hours ago',
+      text: 'Works flawlessly on 1.21.4 with shaders! Thanks for the quick update.',
+    },
+    {
+      id: 'c2',
+      author: 'VoxelBuilder',
+      time: '2 days ago',
+      text: 'Love the art direction and how lightweight this feels in our SMP pack.',
+    },
+  ])
 
-    const neighbors: CfCardEntry[] = NEIGHBOR_MODS.map((m) => ({
+  const triggerToast = (msg: string) => {
+    setToastText(msg)
+    window.setTimeout(() => {
+      setToastText((curr) => (curr === msg ? null : curr))
+    }, 2200)
+  }
+
+  const projects: CfProjectEntry[] = useMemo(() => {
+    const userProject: CfProjectEntry = {
+      id: 'user-project',
+      title: metadata.title || 'Untitled Mod',
+      author: metadata.author || 'creator',
+      summary: metadata.summary || 'No description provided.',
+      downloads: metadata.downloads,
+      downloadsNum: parseMetric(metadata.downloads),
+      updatedLabel: metadata.updatedLabel,
+      loaders: metadata.loaders,
+      categories: metadata.categories,
+      fileSizeLabel: '3.4 MB',
+      mcVersion: '1.21.4',
+      iconSrc: activeIcon.src,
+      isUser: true,
+      iconAsset: activeIcon,
+    }
+
+    const neighbors: CfProjectEntry[] = NEIGHBOR_MODS.map((m) => ({
       id: m.id,
       title: m.title,
       author: m.author,
       summary: m.summary,
       downloads: m.downloads,
+      downloadsNum: parseMetric(m.downloads),
       updatedLabel: m.updatedLabel,
       loaders: m.loaders,
       categories: m.categories,
@@ -110,322 +143,624 @@ export function CurseForgePreview({
       isUser: false,
     }))
 
-    if (settings.compareAllUploadedInList) {
-      return [...userCards, ...neighbors.slice(0, 3)]
-    }
+    return [neighbors[0], userProject, ...neighbors.slice(1)]
+  }, [activeIcon, metadata])
 
-    const insertAt = Math.min(settings.userCardPosition, neighbors.length)
-    const combined = [...neighbors]
-    combined.splice(insertAt, 0, ...userCards)
-    return combined
+  const filteredProjects = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    const list = projects.filter((p) => {
+      if (q && !`${p.title} ${p.author} ${p.summary}`.toLowerCase().includes(q)) return false
+      if (filterLoaders.length > 0 && !filterLoaders.some((l) => p.loaders.includes(l))) return false
+      if (filterVersion !== 'all' && p.mcVersion !== filterVersion) return false
+      return true
+    })
+
+    if (sortBy === 'downloads') return [...list].sort((a, b) => b.downloadsNum - a.downloadsNum)
+    if (sortBy === 'updated') return [...list].sort((a, b) => (a.isUser ? -1 : b.isUser ? 1 : 0))
+    return list
+  }, [projects, searchQuery, filterLoaders, filterVersion, sortBy])
+
+  const selectedProject = selectedId ? projects.find((p) => p.id === selectedId) ?? null : null
+
+  const openProject = (id: string) => {
+    setSelectedId(id)
+    setActiveTab('description')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const entries = buildFeedEntries()
+  const toggleLoader = (loader: string) => {
+    setFilterLoaders((prev) =>
+      prev.includes(loader) ? prev.filter((item) => item !== loader) : [...prev, loader],
+    )
+  }
+
+  const submitComment = (e: React.FormEvent) => {
+    e.preventDefault()
+    const trimmed = commentInput.trim()
+    if (!trimmed) return
+    setComments((prev) => [
+      {
+        id: `c-${Date.now()}`,
+        author: metadata.author || 'You',
+        time: 'Just now',
+        text: trimmed,
+      },
+      ...prev,
+    ])
+    setCommentInput('')
+  }
 
   return (
-    <div className="cf-scope" data-cf-theme={settings.curseForgeTheme}>
-      <div className="cf-page">
-        {/* Minimalist CurseForge Header */}
+    <div className="cf-scope" data-cf-theme={theme}>
+      <div className="cf-page cf-fullpage">
+        {/* Authentic CurseForge Header */}
         <header className="cf-navbar">
-          <div className="cf-nav-left">
-            <div className="cf-logo">
-              <span className="cf-logo-mark">
-                <Flame size={14} />
-              </span>
-              <span>CurseForge</span>
+          <div className="cf-navbar-inner">
+            <div className="cf-nav-left">
+              <button
+                type="button"
+                className="cf-logo cf-logo-btn"
+                onClick={() => setSelectedId(null)}
+              >
+                <span className="cf-logo-mark">
+                  <Flame size={14} />
+                </span>
+                <span>CurseForge</span>
+              </button>
+
+              <nav className="cf-nav-links" aria-label="CurseForge sections">
+                {(['Mods', 'Modpacks', 'Resource Packs', 'Shaders'] as CfNavSection[]).map((sec) => (
+                  <button
+                    key={sec}
+                    type="button"
+                    className={`cf-nav-link-btn${!selectedProject && navSection === sec ? ' active' : ''}`}
+                    onClick={() => {
+                      setNavSection(sec)
+                      setSelectedId(null)
+                    }}
+                  >
+                    {sec}
+                  </button>
+                ))}
+              </nav>
             </div>
-            <nav className="cf-nav-links" aria-label="CurseForge sections">
-              <span className={view === 'list' || view === 'grid' ? 'active' : ''}>Minecraft Mods</span>
-              <span className={view === 'project' ? 'active' : ''}>Project Page</span>
-              <span className={view === 'presets' ? 'active' : ''}>Presets</span>
-            </nav>
+
+            <button
+              type="button"
+              className="cf-btn-orange"
+              style={{ padding: '6px 12px', fontSize: 12 }}
+              onClick={() => triggerToast('CurseForge App launcher triggered')}
+            >
+              <Flame size={13} /> Get CurseForge App
+            </button>
           </div>
-          <span style={{ fontSize: 12, color: 'var(--cf-text-muted)' }}>
-            Theme: <strong style={{ color: 'var(--cf-text-primary)' }}>{settings.curseForgeTheme}</strong>
-          </span>
         </header>
 
-        <div className="cf-content-wrap">
-          {view === 'list' && (
-            <>
-              <div className="cf-search-toolbar">
-                <div className="cf-search-input-mock">
-                  <Search size={15} />
-                  <span>Search for Minecraft mods...</span>
-                </div>
-                <div className="cf-toolbar-chip">
-                  <SlidersHorizontal size={14} />
-                  <span>Sort by: Popularity</span>
-                </div>
-                <div className="cf-toolbar-chip">
-                  <span>List View (108×108 sharp)</span>
-                </div>
-              </div>
+        <div className="cf-main-container">
+          {!selectedProject ? (
+            /* BROWSE PROJECTS LIST / GRID */
+            <div className="cf-browse-layout">
+              <aside className="cf-filter-sidebar">
+                <div className="cf-panel cf-filter-panel">
+                  <div className="cf-filter-group">
+                    <div className="cf-filter-title">Game Version</div>
+                    <select
+                      className="cf-select"
+                      style={{ width: '100%' }}
+                      value={filterVersion}
+                      onChange={(e) => setFilterVersion(e.target.value)}
+                    >
+                      <option value="all">All Versions</option>
+                      {CF_VERSIONS.map((v) => (
+                        <option key={v} value={v}>
+                          Minecraft {v}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-              <div className="cf-list-stack">
-                {entries.map((entry) => (
-                  <div
-                    key={entry.id}
-                    className="cf-card-container"
-                    onClick={() => entry.asset && onSelectAsset(entry.asset.id)}
-                    style={{ cursor: entry.asset ? 'pointer' : 'default' }}
+                  <div className="cf-filter-group">
+                    <div className="cf-filter-title">Mod Loaders</div>
+                    <div className="cf-filter-list">
+                      {CF_LOADERS.map((loader) => {
+                        const checked = filterLoaders.includes(loader)
+                        return (
+                          <button
+                            key={loader}
+                            type="button"
+                            className={`cf-filter-item${checked ? ' active' : ''}`}
+                            onClick={() => toggleLoader(loader)}
+                          >
+                            <span className={`cf-filter-box${checked ? ' checked' : ''}`}>
+                              {checked && <Check size={11} />}
+                            </span>
+                            <span>{loader}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  {(filterLoaders.length > 0 || filterVersion !== 'all' || searchQuery) && (
+                    <button
+                      type="button"
+                      className="cf-btn-ghost"
+                      style={{ width: '100%' }}
+                      onClick={() => {
+                        setFilterLoaders([])
+                        setFilterVersion('all')
+                        setSearchQuery('')
+                      }}
+                    >
+                      Reset Filters
+                    </button>
+                  )}
+                </div>
+              </aside>
+
+              <section className="cf-browse-main">
+                <div className="cf-browse-header">
+                  <h1>Minecraft {navSection}</h1>
+                  <span style={{ fontSize: 12.5, color: 'var(--cf-text-muted)' }}>
+                    {filteredProjects.length} results
+                  </span>
+                </div>
+
+                <div className="cf-search-toolbar">
+                  <div className="cf-search-input-wrap">
+                    <Search size={15} className="cf-search-icon" />
+                    <input
+                      type="text"
+                      className="cf-search-input"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={`Search for Minecraft ${navSection.toLowerCase()}...`}
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        className="cf-search-clear"
+                        onClick={() => setSearchQuery('')}
+                        aria-label="Clear search"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                  </div>
+
+                  <select
+                    className="cf-select"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as CfSort)}
+                    aria-label="Sort"
                   >
-                    <article className={`cf-card-list${entry.isUser ? ' is-user-highlight' : ''}`}>
-                      <CurseForgeIcon
-                        src={entry.iconSrc}
-                        alt={entry.title}
-                        size={settings.viewport === 'mobile' ? 64 : 108}
-                        radiusPx={settings.viewport === 'mobile' ? 2 : 0}
-                        extraClassName="cf-card-list-art"
-                        asset={entry.asset}
-                        settings={settings}
-                        showOverlay={entry.isUser}
-                      />
+                    <option value="popularity">Sort by: Popularity</option>
+                    <option value="downloads">Sort by: Total Downloads</option>
+                    <option value="updated">Sort by: Last Updated</option>
+                  </select>
 
-                      <div className="cf-card-list-body">
-                        <div className="cf-card-title-row">
+                  <div className="cf-view-toggle" role="group" aria-label="View layout">
+                    <button
+                      type="button"
+                      className={viewLayout === 'list' ? 'active' : ''}
+                      onClick={() => setViewLayout('list')}
+                      title="List View"
+                    >
+                      <LayoutList size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className={viewLayout === 'grid' ? 'active' : ''}
+                      onClick={() => setViewLayout('grid')}
+                      title="Grid View"
+                    >
+                      <LayoutGrid size={15} />
+                    </button>
+                  </div>
+                </div>
+
+                {filteredProjects.length === 0 ? (
+                  <div className="cf-panel" style={{ textAlign: 'center', padding: 36 }}>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--cf-text-primary)' }}>
+                      No matching projects
+                    </div>
+                  </div>
+                ) : viewLayout === 'list' ? (
+                  <div className="cf-list-stack">
+                    {filteredProjects.map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="cf-card-container"
+                        onClick={() => openProject(entry.id)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault()
+                            openProject(entry.id)
+                          }
+                        }}
+                      >
+                        <article className="cf-card-list cf-clickable-card">
+                          <CurseForgeIcon
+                            src={entry.iconSrc}
+                            alt={entry.title}
+                            size={108}
+                            radiusPx={0}
+                            extraClassName="cf-card-list-art"
+                            asset={entry.iconAsset}
+                          />
+
+                          <div className="cf-card-list-body">
+                            <div className="cf-card-title-row">
+                              <h3 className="cf-card-title">{entry.title}</h3>
+                              <span className="cf-card-author">
+                                By <strong>{entry.author}</strong>
+                              </span>
+                            </div>
+
+                            <p className="cf-card-summary">{entry.summary}</p>
+
+                            <div className="cf-meta-strip">
+                              <span className="cf-meta-item">
+                                <Download size={12} /> {entry.downloads}
+                              </span>
+                              <span className="cf-meta-item">
+                                <Calendar size={12} /> {entry.updatedLabel}
+                              </span>
+                              <span className="cf-meta-item">
+                                <HardDrive size={12} /> {entry.fileSizeLabel}
+                              </span>
+                              <span className="cf-meta-item">
+                                <Tag size={12} /> {entry.mcVersion}
+                              </span>
+                            </div>
+
+                            <div className="cf-pill-row">
+                              {entry.loaders.map((l) => (
+                                <span key={l} className="cf-pill">
+                                  {l}
+                                </span>
+                              ))}
+                              {entry.categories.map((cat) => (
+                                <span key={cat} className="cf-pill">
+                                  {cat}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="cf-card-actions">
+                            <button
+                              type="button"
+                              className="cf-btn-orange"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                triggerToast(`Installing ${entry.title} via CurseForge App...`)
+                              }}
+                            >
+                              <Flame size={14} /> Install
+                            </button>
+                            <button
+                              type="button"
+                              className="cf-btn-ghost"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                triggerToast(`Downloading ${entry.title}...`)
+                              }}
+                            >
+                              <Download size={13} /> Download
+                            </button>
+                          </div>
+                        </article>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="cf-grid-list">
+                    {filteredProjects.map((entry) => (
+                      <article
+                        key={entry.id}
+                        className="cf-card-grid cf-clickable-card"
+                        onClick={() => openProject(entry.id)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault()
+                            openProject(entry.id)
+                          }
+                        }}
+                      >
+                        <div className="cf-card-grid-art-wrap">
+                          <CurseForgeIcon
+                            src={entry.iconSrc}
+                            alt={entry.title}
+                            fillSquare
+                            radiusPx={0}
+                            borderless
+                            asset={entry.iconAsset}
+                          />
+                        </div>
+                        <div className="cf-card-grid-body">
                           <h3 className="cf-card-title">{entry.title}</h3>
                           <span className="cf-card-author">
                             By <strong>{entry.author}</strong>
                           </span>
-                          {entry.variantBadge && (
-                            <span className="cf-you-badge">{entry.variantBadge}</span>
-                          )}
-                        </div>
-
-                        <p className="cf-card-summary">{entry.summary}</p>
-
-                        <div className="cf-meta-strip">
-                          <span className="cf-meta-item">
-                            <Download size={12} /> {entry.downloads}
-                          </span>
-                          <span className="cf-meta-item">
-                            <Calendar size={12} /> {entry.updatedLabel}
-                          </span>
-                          <span className="cf-meta-item">
-                            <HardDrive size={12} /> {entry.fileSizeLabel}
-                          </span>
-                          <span className="cf-meta-item">
-                            <Tag size={12} /> {entry.mcVersion}
-                          </span>
-                        </div>
-
-                        <div className="cf-pill-row">
-                          {entry.loaders.map((l) => (
-                            <span key={l} className="cf-pill">
-                              {l}
+                          <p className="cf-card-summary">{entry.summary}</p>
+                          <div className="cf-meta-strip" style={{ marginTop: 'auto', paddingTop: 6 }}>
+                            <span className="cf-meta-item">
+                              <Download size={12} /> {entry.downloads}
                             </span>
-                          ))}
-                          {entry.categories.map((cat) => (
-                            <span key={cat} className="cf-pill">
-                              {cat}
-                            </span>
-                          ))}
+                            <span className="cf-meta-item">{entry.mcVersion}</span>
+                          </div>
                         </div>
-                      </div>
-
-                      <div className="cf-card-actions">
-                        <button type="button" className="cf-btn-orange">
-                          <Flame size={14} /> Install
-                        </button>
-                        <button type="button" className="cf-btn-ghost">
-                          <Download size={13} /> Download
-                        </button>
-                      </div>
-                    </article>
+                      </article>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </>
-          )}
+                )}
+              </section>
+            </div>
+          ) : (
+            /* INDIVIDUAL PROJECT PAGE */
+            <div className="cf-project-page-wrap">
+              <nav className="cf-breadcrumbs" aria-label="Breadcrumbs">
+                <button type="button" onClick={() => setSelectedId(null)}>
+                  Minecraft
+                </button>
+                <ChevronRight size={13} />
+                <button type="button" onClick={() => setSelectedId(null)}>
+                  {navSection}
+                </button>
+                <ChevronRight size={13} />
+                <span className="current">{selectedProject.title}</span>
+              </nav>
 
-          {view === 'grid' && (
-            <>
-              <div className="cf-search-toolbar">
-                <div className="cf-search-input-mock">
-                  <Search size={15} />
-                  <span>Search for Minecraft mods...</span>
-                </div>
-                <div className="cf-toolbar-chip">
-                  <span>Grid View (1:1 full-bleed sharp tiles)</span>
-                </div>
-              </div>
-
-              <div className="cf-grid-list">
-                {entries.map((entry) => (
-                  <article
-                    key={entry.id}
-                    className={`cf-card-grid${entry.isUser ? ' is-user-highlight' : ''}`}
-                    onClick={() => entry.asset && onSelectAsset(entry.asset.id)}
-                    style={{ cursor: entry.asset ? 'pointer' : 'default' }}
-                  >
-                    <div className="cf-card-grid-art-wrap">
-                      <CurseForgeIcon
-                        src={entry.iconSrc}
-                        alt={entry.title}
-                        fillSquare
-                        radiusPx={0}
-                        borderless
-                        asset={entry.asset}
-                        settings={settings}
-                        showOverlay={entry.isUser}
-                      />
-                    </div>
-                    <div className="cf-card-grid-body">
-                      <div className="cf-card-title-row">
-                        <h3 className="cf-card-title">{entry.title}</h3>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                        <span className="cf-card-author">
-                          By <strong>{entry.author}</strong>
-                        </span>
-                        {entry.variantBadge && (
-                          <span className="cf-you-badge">{entry.variantBadge}</span>
-                        )}
-                      </div>
-                      <p className="cf-card-summary">{entry.summary}</p>
-                      <div className="cf-meta-strip" style={{ marginTop: 'auto', paddingTop: 6 }}>
-                        <span className="cf-meta-item">
-                          <Download size={12} /> {entry.downloads}
-                        </span>
-                        <span className="cf-meta-item">{entry.mcVersion}</span>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </>
-          )}
-
-          {view === 'project' && (
-            <>
               <section className="cf-project-header">
                 <div className="cf-project-header-left">
                   <CurseForgeIcon
-                    src={activeAsset.src}
-                    alt={metadata.title}
+                    src={selectedProject.iconSrc}
+                    alt={selectedProject.title}
                     size={72}
                     radiusPx={2}
-                    asset={activeAsset}
-                    settings={settings}
-                    showOverlay
+                    asset={selectedProject.iconAsset}
                   />
                   <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
-                    <h1 className="cf-project-h1">{metadata.title}</h1>
+                    <h1 className="cf-project-h1">{selectedProject.title}</h1>
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, fontSize: 13 }}>
                       <span className="cf-card-author">
-                        By <strong>{metadata.author}</strong>
+                        By <strong>{selectedProject.author}</strong>
                       </span>
                       <span className="cf-meta-item">
-                        <Download size={13} /> {metadata.downloads} Downloads
+                        <Download size={13} /> {selectedProject.downloads} Downloads
                       </span>
                       <span className="cf-meta-item">
-                        <Calendar size={13} /> Updated {metadata.updatedLabel}
+                        <Calendar size={13} /> Updated {selectedProject.updatedLabel}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <button type="button" className="cf-btn-orange">
-                    <Flame size={15} /> Install with CurseForge App
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="cf-btn-orange"
+                    onClick={() => triggerToast(`Opening ${selectedProject.title} in CurseForge App...`)}
+                  >
+                    <Flame size={15} /> Install
                   </button>
-                  <button type="button" className="cf-btn-ghost">
+                  <button
+                    type="button"
+                    className="cf-btn-ghost"
+                    onClick={() => triggerToast(`Downloading ${selectedProject.title}...`)}
+                  >
                     <Download size={14} /> Download
                   </button>
                 </div>
               </section>
 
-              <div className="cf-project-tabs">
-                <span className="cf-project-tab active">Description</span>
-                <span className="cf-project-tab">Comments</span>
-                <span className="cf-project-tab">Files</span>
-                <span className="cf-project-tab">Images</span>
-                <span className="cf-project-tab">Relations</span>
+              <div className="cf-project-tabs" role="tablist">
+                {(
+                  [
+                    { id: 'description', label: 'Description' },
+                    { id: 'comments', label: `Comments (${comments.length})` },
+                    { id: 'files', label: 'Files' },
+                    { id: 'images', label: 'Images' },
+                    { id: 'relations', label: 'Relations' },
+                  ] as { id: CfTab; label: string }[]
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === tab.id}
+                    className={`cf-project-tab${activeTab === tab.id ? ' active' : ''}`}
+                    onClick={() => setActiveTab(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
 
               <div className="cf-project-layout">
-                <div className="cf-panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--cf-text-primary)' }}>
-                    Контекст страницы CurseForge
-                  </div>
-                  <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6 }}>
-                    В отличие от Modrinth, CurseForge использует строгие углы (<strong>0px</strong> в карточках поиска
-                    и <strong>2px</strong> в шапке/сайдбаре) и <code>object-fit: cover</code>. Минимальный размер загружаемой
-                    иконки на CurseForge — <strong>400×400px</strong> (1:1).
-                  </p>
+                <div className="cf-panel cf-desc-body">
+                  {activeTab === 'description' && (
+                    <>
+                      {selectedProject.isUser && activeBanner && (
+                        <div
+                          className="cf-hero-banner"
+                          onClick={() => setLightboxMedia(activeBanner)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') setLightboxMedia(activeBanner)
+                          }}
+                        >
+                          <AssetMedia
+                            src={activeBanner.src}
+                            alt={`${selectedProject.title} banner`}
+                            mediaType={activeBanner.mediaType}
+                            className="cf-hero-banner-media"
+                          />
+                        </div>
+                      )}
 
-                  <div style={{ borderTop: '1px solid var(--cf-border)', paddingTop: 14 }}>
-                    <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--cf-text-muted)', marginBottom: 10 }}>
-                      Компактные пресеты (CurseForge App, установленные моды, быстрый поиск):
+                      <h2 className="cf-md-h2">{selectedProject.title}</h2>
+                      <p className="cf-md-p">{selectedProject.summary}</p>
+                      <p className="cf-md-p">
+                        Built for {selectedProject.loaders.join(' & ')} on Minecraft {selectedProject.mcVersion}. Includes full multiplayer support, configurable mechanics, and seamless compatibility with popular CurseForge modpacks.
+                      </p>
+
+                      <h3 className="cf-md-h3">Highlights</h3>
+                      <ul className="cf-md-list">
+                        <li>Drop-in installation with zero required dependencies</li>
+                        <li>Clean vanilla-friendly progression and visual polish</li>
+                        <li>Actively maintained for latest Minecraft releases</li>
+                      </ul>
+                    </>
+                  )}
+
+                  {activeTab === 'comments' && (
+                    <div className="cf-comments-wrap">
+                      <form className="cf-comment-form" onSubmit={submitComment}>
+                        <input
+                          type="text"
+                          className="cf-comment-input"
+                          value={commentInput}
+                          onChange={(e) => setCommentInput(e.target.value)}
+                          placeholder="Write a comment..."
+                        />
+                        <button type="submit" className="cf-btn-orange">
+                          <Send size={13} /> Post
+                        </button>
+                      </form>
+
+                      <div className="cf-comment-list">
+                        {comments.map((c) => (
+                          <div key={c.id} className="cf-comment-card">
+                            <div className="cf-comment-head">
+                              <span className="cf-comment-author">
+                                <MessageSquare size={12} /> {c.author}
+                              </span>
+                              <span className="cf-comment-time">{c.time}</span>
+                            </div>
+                            <p className="cf-comment-text">{c.text}</p>
+                          </div>
+                        ))}
+                      </div>
                     </div>
+                  )}
+
+                  {activeTab === 'files' && (
+                    <div className="cf-files-table">
+                      {[
+                        { name: `${selectedProject.title.replace(/\s+/g, '-')}-1.4.2.jar`, mc: '1.21.4', size: selectedProject.fileSizeLabel, date: selectedProject.updatedLabel, type: 'R' },
+                        { name: `${selectedProject.title.replace(/\s+/g, '-')}-1.4.1.jar`, mc: '1.21.1', size: '3.2 MB', date: '2 weeks ago', type: 'R' },
+                        { name: `${selectedProject.title.replace(/\s+/g, '-')}-1.3.9-beta.jar`, mc: '1.20.4', size: '3.1 MB', date: '1 month ago', type: 'B' },
+                      ].map((f) => (
+                        <div key={f.name} className="cf-file-row">
+                          <div className="cf-file-left">
+                            <span className={`cf-file-badge ${f.type === 'R' ? 'is-r' : 'is-b'}`}>
+                              {f.type}
+                            </span>
+                            <div>
+                              <div className="cf-file-name">{f.name}</div>
+                              <div className="cf-file-meta">
+                                {selectedProject.loaders.join(', ')} · {f.mc} · {f.size} · {f.date}
+                              </div>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="cf-btn-ghost"
+                            onClick={() => triggerToast(`Downloading ${f.name}...`)}
+                          >
+                            <Download size={13} /> Download
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {activeTab === 'images' && (
+                    <div className="cf-images-grid">
+                      {selectedProject.isUser ? (
+                        <>
+                          {allBanners.map((b) => (
+                            <div
+                              key={b.id}
+                              className="cf-image-card"
+                              onClick={() => setLightboxMedia(b)}
+                            >
+                              <AssetMedia
+                                src={b.src}
+                                alt={b.name}
+                                mediaType={b.mediaType}
+                                className="cf-image-card-media"
+                              />
+                              <div className="cf-image-card-label">{b.name}</div>
+                            </div>
+                          ))}
+                          {allIcons.map((ic) => (
+                            <div
+                              key={ic.id}
+                              className="cf-image-card"
+                              onClick={() => setLightboxMedia(ic)}
+                            >
+                              <AssetMedia
+                                src={ic.src}
+                                alt={ic.name}
+                                mediaType={ic.mediaType}
+                                className="cf-image-card-media is-contain"
+                              />
+                              <div className="cf-image-card-label">{ic.name}</div>
+                            </div>
+                          ))}
+                        </>
+                      ) : (
+                        <div className="cf-image-card">
+                          <img src={selectedProject.iconSrc} alt={selectedProject.title} className="cf-image-card-media is-contain" />
+                          <div className="cf-image-card-label">{selectedProject.title}</div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {activeTab === 'relations' && (
                     <div className="cf-related-list">
-                      <div className="cf-related-row">
-                        <CurseForgeIcon
-                          src={activeAsset.src}
-                          alt={metadata.title}
-                          size={64}
-                          radiusPx={2}
-                          asset={activeAsset}
-                          settings={settings}
-                          showOverlay
-                        />
-                        <div style={{ minWidth: 0, flex: 1 }}>
-                          <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--cf-text-primary)' }}>
-                            {metadata.title}
-                          </div>
-                          <div style={{ fontSize: 12, color: 'var(--cf-text-muted)' }}>
-                            CurseForge App · Installed Mod Card (64×64px)
-                          </div>
-                        </div>
-                        <span className="cf-pill">Enabled</span>
-                      </div>
-
-                      <div className="cf-related-row">
-                        <CurseForgeIcon
-                          src={activeAsset.src}
-                          alt={metadata.title}
-                          size={48}
-                          radiusPx={2}
-                          asset={activeAsset}
-                          settings={settings}
-                          showOverlay
-                        />
-                        <div style={{ minWidth: 0, flex: 1 }}>
-                          <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--cf-text-primary)' }}>
-                            {metadata.title}
-                          </div>
-                          <div style={{ fontSize: 12, color: 'var(--cf-text-muted)' }}>
-                            Relations / Dependency Row (48×48px)
-                          </div>
-                        </div>
-                        <span className="cf-pill">Required</span>
-                      </div>
-
-                      <div className="cf-related-row">
-                        <CurseForgeIcon
-                          src={activeAsset.src}
-                          alt={metadata.title}
-                          size={32}
-                          radiusPx={2}
-                          asset={activeAsset}
-                          settings={settings}
-                          showOverlay
-                        />
-                        <div style={{ minWidth: 0, flex: 1 }}>
-                          <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--cf-text-primary)' }}>
-                            {metadata.title}
-                          </div>
-                          <div style={{ fontSize: 11.5, color: 'var(--cf-text-muted)' }}>
-                            Search Autocomplete Row (32×32px)
-                          </div>
-                        </div>
-                      </div>
+                      {projects
+                        .filter((p) => p.id !== selectedProject.id)
+                        .slice(0, 4)
+                        .map((rel) => (
+                          <button
+                            key={rel.id}
+                            type="button"
+                            className="cf-related-row cf-clickable-row"
+                            onClick={() => openProject(rel.id)}
+                          >
+                            <CurseForgeIcon
+                              src={rel.iconSrc}
+                              alt={rel.title}
+                              size={48}
+                              radiusPx={2}
+                              asset={rel.iconAsset}
+                            />
+                            <div style={{ minWidth: 0, textAlign: 'left', flex: 1 }}>
+                              <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--cf-text-primary)' }}>
+                                {rel.title}
+                              </div>
+                              <div style={{ fontSize: 12, color: 'var(--cf-text-muted)' }}>
+                                By {rel.author} · Optional Dependency
+                              </div>
+                            </div>
+                            <span className="cf-pill">Compatible</span>
+                          </button>
+                        ))}
                     </div>
-                  </div>
+                  )}
                 </div>
 
-                {/* Minimalist CurseForge Right Sidebar */}
+                {/* Right Sidebar */}
                 <aside style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   <div className="cf-panel" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--cf-text-primary)' }}>
@@ -437,10 +772,18 @@ export function CurseForgePreview({
                     </div>
                     <div style={{ fontSize: 12.5, display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ color: 'var(--cf-text-muted)' }}>Mod Loaders</span>
-                      <strong style={{ color: 'var(--cf-text-primary)' }}>{metadata.loaders.join(', ')}</strong>
+                      <strong style={{ color: 'var(--cf-text-primary)' }}>
+                        {selectedProject.loaders.join(', ')}
+                      </strong>
+                    </div>
+                    <div style={{ fontSize: 12.5, display: 'flex', justifyContent: 'space-between' }}>
+                      <span style={{ color: 'var(--cf-text-muted)' }}>File Size</span>
+                      <strong style={{ color: 'var(--cf-text-primary)' }}>
+                        {selectedProject.fileSizeLabel}
+                      </strong>
                     </div>
                     <div className="cf-pill-row">
-                      {metadata.categories.map((c) => (
+                      {selectedProject.categories.map((c) => (
                         <span key={c} className="cf-pill">
                           {c}
                         </span>
@@ -450,191 +793,66 @@ export function CurseForgePreview({
 
                   <div className="cf-panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--cf-text-primary)' }}>
-                      Related Projects (48px)
+                      Related Projects
                     </div>
                     <div className="cf-related-list">
-                      <div className="cf-related-row" style={{ borderLeft: '2px solid var(--cf-accent)' }}>
-                        <CurseForgeIcon
-                          src={activeAsset.src}
-                          alt={metadata.title}
-                          size={48}
-                          radiusPx={2}
-                          asset={activeAsset}
-                          settings={settings}
-                          showOverlay
-                        />
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--cf-text-primary)' }}>
-                            {metadata.title}
-                          </div>
-                          <div style={{ fontSize: 11.5, color: 'var(--cf-text-muted)' }}>by {metadata.author}</div>
-                        </div>
-                      </div>
-                      {NEIGHBOR_MODS.slice(0, 2).map((n) => (
-                        <div key={n.id} className="cf-related-row">
-                          <CurseForgeIcon
-                            src={n.iconSrc}
-                            alt={n.title}
-                            size={48}
-                            radiusPx={2}
-                            settings={settings}
-                            showOverlay={false}
-                          />
-                          <div style={{ minWidth: 0 }}>
-                            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--cf-text-primary)' }}>
-                              {n.title}
+                      {projects
+                        .filter((p) => p.id !== selectedProject.id)
+                        .slice(0, 3)
+                        .map((n) => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            className="cf-related-row cf-clickable-row"
+                            onClick={() => openProject(n.id)}
+                          >
+                            <CurseForgeIcon
+                              src={n.iconSrc}
+                              alt={n.title}
+                              size={48}
+                              radiusPx={2}
+                              asset={n.iconAsset}
+                            />
+                            <div style={{ minWidth: 0, textAlign: 'left' }}>
+                              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--cf-text-primary)' }}>
+                                {n.title}
+                              </div>
+                              <div style={{ fontSize: 11.5, color: 'var(--cf-text-muted)' }}>
+                                By {n.author}
+                              </div>
                             </div>
-                            <div style={{ fontSize: 11.5, color: 'var(--cf-text-muted)' }}>by {n.author}</div>
-                          </div>
-                        </div>
-                      ))}
+                          </button>
+                        ))}
                     </div>
                   </div>
                 </aside>
               </div>
-            </>
-          )}
-
-          {view === 'presets' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-              <div className="cf-panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--cf-text-primary)' }}>
-                  Проверка контраста на фонах CurseForge (108px и 48px)
-                </div>
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                    gap: 10,
-                  }}
-                >
-                  {ALL_CF_THEMES.map((t) => (
-                    <div
-                      key={t.id}
-                      className="cf-scope"
-                      data-cf-theme={t.id}
-                      style={{
-                        background: 'var(--cf-surface)',
-                        border: '1px solid var(--cf-border)',
-                        borderRadius: 2,
-                        padding: 14,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 10,
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: 11.5,
-                          fontWeight: 700,
-                          color: 'var(--cf-text-muted)',
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.04em',
-                        }}
-                      >
-                        {t.label}
-                      </span>
-                      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12 }}>
-                        <CurseForgeIcon
-                          src={activeAsset.src}
-                          alt={metadata.title}
-                          size={80}
-                          radiusPx={0}
-                          asset={activeAsset}
-                          settings={settings}
-                          showOverlay
-                        />
-                        <CurseForgeIcon
-                          src={activeAsset.src}
-                          alt={metadata.title}
-                          size={48}
-                          radiusPx={2}
-                          asset={activeAsset}
-                          settings={settings}
-                          showOverlay
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
-                  gap: 12,
-                }}
-              >
-                {CURSEFORGE_PRESETS.map((preset) => (
-                  <div key={preset.id} className="cf-panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                      <div>
-                        <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--cf-text-primary)' }}>
-                          {preset.name}
-                        </div>
-                        <div style={{ fontSize: 11.5, color: 'var(--cf-text-muted)', marginTop: 2 }}>
-                          {preset.context}
-                        </div>
-                      </div>
-                      <span
-                        style={{
-                          fontFamily: 'var(--studio-mono)',
-                          fontSize: 11,
-                          fontWeight: 700,
-                          padding: '2px 6px',
-                          borderRadius: 2,
-                          background: 'var(--cf-accent-soft)',
-                          color: 'var(--cf-accent)',
-                          flexShrink: 0,
-                        }}
-                      >
-                        {preset.sizePx}px
-                      </span>
-                    </div>
-
-                    <div
-                      style={{
-                        minHeight: preset.sizePx > 140 ? 236 : 124,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        background: 'var(--cf-bg)',
-                        border: '1px solid var(--cf-border-subtle)',
-                        padding: 14,
-                      }}
-                    >
-                      <CurseForgeIcon
-                        src={activeAsset.src}
-                        alt={metadata.title}
-                        size={preset.sizePx}
-                        radiusPx={preset.radiusPxLabel === '0px' ? 0 : 2}
-                        asset={activeAsset}
-                        settings={settings}
-                        showOverlay
-                      />
-                    </div>
-
-                    <div
-                      style={{
-                        fontFamily: 'var(--studio-mono)',
-                        fontSize: 11,
-                        color: 'var(--cf-text-muted)',
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: '4px 10px',
-                      }}
-                    >
-                      <span>radius: {preset.radiusPxLabel}</span>
-                      <span>fit: {settings.curseForgeFit}</span>
-                      <span>border: 1px</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
             </div>
           )}
         </div>
+
+        {lightboxMedia && (
+          <div className="platform-lightbox" onClick={() => setLightboxMedia(null)}>
+            <div className="platform-lightbox-content" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                className="platform-lightbox-close"
+                onClick={() => setLightboxMedia(null)}
+                aria-label="Close"
+              >
+                <X size={20} />
+              </button>
+              <AssetMedia
+                src={lightboxMedia.src}
+                alt={lightboxMedia.name}
+                mediaType={lightboxMedia.mediaType}
+                className="platform-lightbox-media"
+              />
+            </div>
+          </div>
+        )}
+
+        {toastText && <div className="platform-toast">{toastText}</div>}
       </div>
     </div>
   )

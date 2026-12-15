@@ -1,22 +1,53 @@
-import { Hash, Headphones, Mic, Settings, Shield, Sparkles } from 'lucide-react'
+import { useState } from 'react'
+import {
+  Hash,
+  Headphones,
+  Mic,
+  MicOff,
+  PhoneOff,
+  PlusCircle,
+  Settings,
+  Shield,
+  Sparkles,
+  Users,
+  Volume2,
+  X,
+} from 'lucide-react'
 import { NEIGHBOR_DISCORD_USERS } from '../../data/socialDemos'
-import type {
-  DiscordPageView,
-  DiscordStatus,
-  DiscordTheme,
-  IconAsset,
-  ModMetadata,
-  PreviewSettings,
-} from '../../types/playground'
+import type { AppTheme, DiscordStatus, MediaAsset, ModMetadata } from '../../types/playground'
 import { AssetMedia } from '../shell/AssetMedia'
-import { PresetBadge } from '../shell/PresetBadge'
 
 interface DiscordPreviewProps {
-  view: DiscordPageView
-  activeAsset: IconAsset
+  theme: AppTheme
+  activeIcon: MediaAsset
+  activeBanner: MediaAsset | null
   metadata: ModMetadata
-  settings: PreviewSettings
-  onChangeStatus: (status: DiscordStatus) => void
+}
+
+interface ChatMessage {
+  id: string
+  authorId: string
+  authorName: string
+  roleColor: string
+  avatarSrc: string
+  isUser: boolean
+  time: string
+  text: string
+  replyTo?: { authorName: string; roleColor: string; avatarSrc: string; isUser: boolean; preview: string }
+  showBannerAttachment?: boolean
+}
+
+interface ProfileTarget {
+  id: string
+  name: string
+  handle: string
+  avatarSrc: string
+  isUser: boolean
+  status: DiscordStatus
+  bio: string
+  roleLabel: string
+  roleColor: string
+  bannerColor: string
 }
 
 const STATUS_OPTIONS: { id: DiscordStatus; label: string; color: string }[] = [
@@ -26,60 +57,107 @@ const STATUS_OPTIONS: { id: DiscordStatus; label: string; color: string }[] = [
   { id: 'offline', label: 'Невидимка', color: '#80848e' },
 ]
 
+const CHANNELS = [
+  { id: 'showcase', name: 'showcase', topic: 'Показываем иконки, арты и свежие билды' },
+  { id: 'announcements', name: 'announcements', topic: 'Официальные анонсы и обновления проекта' },
+  { id: 'dev-updates', name: 'dev-updates', topic: 'Технические апдейты и devlog' },
+  { id: 'general', name: 'general', topic: 'Общий чат сообщества' },
+]
+
 export function DiscordPreview({
-  view,
-  activeAsset,
+  theme,
+  activeIcon,
+  activeBanner,
   metadata,
-  settings,
-  onChangeStatus,
 }: DiscordPreviewProps) {
-  const shouldPixelate =
-    settings.rendering === 'pixelated'
-      ? true
-      : settings.rendering === 'smooth'
-        ? false
-        : activeAsset.diagnostics.isAutoPixelatedOnModrinth
+  const [activeServer, setActiveServer] = useState<'dm' | 'user' | 'mc' | 'ui'>('user')
+  const [activeChannel, setActiveChannel] = useState('showcase')
+  const [status, setStatus] = useState<DiscordStatus>('online')
+  const [showMembers, setShowMembers] = useState(true)
+  const [muted, setMuted] = useState(false)
+  const [deafened, setDeafened] = useState(false)
+  const [inVoice, setInVoice] = useState(false)
+  const [profilePopout, setProfilePopout] = useState<ProfileTarget | null>(null)
+  const [fullProfileOpen, setFullProfileOpen] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [customMessages, setCustomMessages] = useState<Record<string, ChatMessage[]>>({})
 
+  const shouldPixelate = activeIcon.diagnostics.isAutoPixelatedOnModrinth
   const handle = metadata.author.replace(/\s+/g, '_').toLowerCase() || 'denis_dev'
-  const statusText =
-    STATUS_OPTIONS.find((s) => s.id === settings.discordStatus)?.label ?? 'В сети'
+  const statusText = STATUS_OPTIONS.find((s) => s.id === status)?.label ?? 'В сети'
 
-  const renderDiscordAvatar = (
+  const userProfile: ProfileTarget = {
+    id: 'user',
+    name: metadata.author || 'denis_dev',
+    handle,
+    avatarSrc: activeIcon.src,
+    isUser: true,
+    status,
+    bio: metadata.summary,
+    roleLabel: 'Developer',
+    roleColor: '#42e686',
+    bannerColor: activeIcon.diagnostics.dominantColor,
+  }
+
+  const openNeighborProfile = (idx: number) => {
+    const u = NEIGHBOR_DISCORD_USERS[idx]
+    if (!u) return
+    setFullProfileOpen(false)
+    setProfilePopout({
+      id: u.id,
+      name: u.name,
+      handle: u.name.toLowerCase(),
+      avatarSrc: u.avatarSrc,
+      isUser: false,
+      status: u.status,
+      bio: u.activity ? `Сейчас: ${u.activity}` : 'Участник сообщества разработчиков.',
+      roleLabel: 'Community',
+      roleColor: u.roleColor,
+      bannerColor: u.roleColor,
+    })
+  }
+
+  const openUserProfile = () => {
+    setFullProfileOpen(false)
+    setProfilePopout(userProfile)
+  }
+
+  const renderAvatar = (
     src: string,
     size: number,
     options?: {
       isUser?: boolean
-      status?: DiscordStatus
+      dotStatus?: DiscordStatus
       cutoutBg?: string
-      hideSpecPill?: boolean
+      onClick?: () => void
     },
   ) => {
     const isUser = options?.isUser ?? false
-    const status = options?.status
+    const dotStatus = options?.dotStatus
     const dotSize = size >= 100 ? 22 : size >= 72 ? 16 : 10
     const dotBorder = size >= 100 ? 5 : size >= 72 ? 4 : 3
 
-    const circle = (
-      <div className="dc-avatar-wrap" style={{ width: size, height: size }}>
-        <div
-          className={`dc-avatar-circle${isUser && settings.showCheckerboard ? ' checkerboard-bg' : ''}`}
-        >
+    return (
+      <div
+        className={`dc-avatar-wrap${options?.onClick ? ' is-clickable' : ''}`}
+        style={{ width: size, height: size }}
+        onClick={options?.onClick}
+      >
+        <div className="dc-avatar-circle">
           {isUser ? (
             <AssetMedia
               src={src}
               alt={metadata.author}
-              mediaType={activeAsset.mediaType}
+              mediaType={activeIcon.mediaType}
               className={`dc-avatar-media${shouldPixelate ? ' pixelated' : ''}`}
-              playing={settings.videoPlaying}
-              playbackRate={settings.videoPlaybackRate}
             />
           ) : (
-            <img src={src} alt="user" className="dc-avatar-media" draggable={false} />
+            <img src={src} alt="avatar" className="dc-avatar-media" draggable={false} />
           )}
         </div>
-        {status && (
+        {dotStatus && (
           <span
-            className={`dc-status-dot status-${status}`}
+            className={`dc-status-dot status-${dotStatus}`}
             style={{
               width: dotSize,
               height: dotSize,
@@ -89,434 +167,614 @@ export function DiscordPreview({
         )}
       </div>
     )
-
-    if (!isUser) return circle
-
-    return (
-      <PresetBadge
-        label={size >= 64 ? `${size}px` : `${size}px`}
-        fullSpecTitle={`Discord Avatar · ${size}×${size}px · border-radius: 50%${status ? ` · status: ${status}` : ''}`}
-        radiusCss="50%"
-        pillPosition={status ? 'top' : 'bottom'}
-        showSpecs={settings.showSpecs}
-        hideSpecPill={options?.hideSpecPill || size < 44}
-        showSafeZone={settings.showSafeZone}
-      >
-        {circle}
-      </PresetBadge>
-    )
   }
 
+  const baseMessagesByChannel: Record<string, ChatMessage[]> = {
+    showcase: [
+      {
+        id: 'm1',
+        authorId: NEIGHBOR_DISCORD_USERS[0].id,
+        authorName: NEIGHBOR_DISCORD_USERS[0].name,
+        roleColor: NEIGHBOR_DISCORD_USERS[0].roleColor,
+        avatarSrc: NEIGHBOR_DISCORD_USERS[0].avatarSrc,
+        isUser: false,
+        time: 'Сегодня, в 16:08',
+        text: NEIGHBOR_DISCORD_USERS[0].message ?? '',
+      },
+      {
+        id: 'm2',
+        authorId: 'user',
+        authorName: metadata.author,
+        roleColor: '#42e686',
+        avatarSrc: activeIcon.src,
+        isUser: true,
+        time: 'Сегодня, в 16:10',
+        text: `Обновил оформление для ${metadata.title}! Как вам контраст и читаемость?`,
+        showBannerAttachment: Boolean(activeBanner),
+      },
+      {
+        id: 'm3',
+        authorId: NEIGHBOR_DISCORD_USERS[1].id,
+        authorName: NEIGHBOR_DISCORD_USERS[1].name,
+        roleColor: NEIGHBOR_DISCORD_USERS[1].roleColor,
+        avatarSrc: NEIGHBOR_DISCORD_USERS[1].avatarSrc,
+        isUser: false,
+        time: 'Сегодня, в 16:11',
+        text: NEIGHBOR_DISCORD_USERS[1].message ?? '',
+        replyTo: {
+          authorName: metadata.author,
+          roleColor: '#42e686',
+          avatarSrc: activeIcon.src,
+          isUser: true,
+          preview: `Обновил оформление для ${metadata.title}!`,
+        },
+      },
+    ],
+    announcements: [
+      {
+        id: 'a1',
+        authorId: 'user',
+        authorName: metadata.author,
+        roleColor: '#42e686',
+        avatarSrc: activeIcon.src,
+        isUser: true,
+        time: 'Вчера, в 19:30',
+        text: `Вышел новый релиз ${metadata.title}! ${metadata.summary}`,
+        showBannerAttachment: Boolean(activeBanner),
+      },
+    ],
+    'dev-updates': [
+      {
+        id: 'd1',
+        authorId: NEIGHBOR_DISCORD_USERS[1].id,
+        authorName: NEIGHBOR_DISCORD_USERS[1].name,
+        roleColor: NEIGHBOR_DISCORD_USERS[1].roleColor,
+        avatarSrc: NEIGHBOR_DISCORD_USERS[1].avatarSrc,
+        isUser: false,
+        time: 'Сегодня, в 14:20',
+        text: 'Оптимизировали загрузку ассетов и обновили совместимость под 1.21.4.',
+      },
+      {
+        id: 'd2',
+        authorId: 'user',
+        authorName: metadata.author,
+        roleColor: '#42e686',
+        avatarSrc: activeIcon.src,
+        isUser: true,
+        time: 'Сегодня, в 14:25',
+        text: 'Супер, выкладываю тестовую сборку сегодня вечером.',
+      },
+    ],
+    general: [
+      {
+        id: 'g1',
+        authorId: NEIGHBOR_DISCORD_USERS[3].id,
+        authorName: NEIGHBOR_DISCORD_USERS[3].name,
+        roleColor: NEIGHBOR_DISCORD_USERS[3].roleColor,
+        avatarSrc: NEIGHBOR_DISCORD_USERS[3].avatarSrc,
+        isUser: false,
+        time: 'Сегодня, в 12:04',
+        text: 'Всем привет! Кто сегодня вечером пойдёт тестить новый билд?',
+      },
+    ],
+  }
+
+  const serverTitle =
+    activeServer === 'user'
+      ? metadata.title
+      : activeServer === 'mc'
+        ? 'ModDev Hub'
+        : activeServer === 'ui'
+          ? 'Design Guild'
+          : 'Личные сообщения'
+
+  const channelKey = `${activeServer}:${activeChannel}`
+  const visibleMessages = [
+    ...(activeServer === 'dm'
+      ? [
+          {
+            id: 'dm1',
+            authorId: NEIGHBOR_DISCORD_USERS[0].id,
+            authorName: NEIGHBOR_DISCORD_USERS[0].name,
+            roleColor: NEIGHBOR_DISCORD_USERS[0].roleColor,
+            avatarSrc: NEIGHBOR_DISCORD_USERS[0].avatarSrc,
+            isUser: false,
+            time: 'Сегодня, в 15:40',
+            text: 'Привет! Скинешь новую аватарку и баннер, гляну как смотрятся?',
+          },
+          {
+            id: 'dm2',
+            authorId: 'user',
+            authorName: metadata.author,
+            roleColor: '#42e686',
+            avatarSrc: activeIcon.src,
+            isUser: true,
+            time: 'Сегодня, в 15:42',
+            text: 'Да, вот прямо сейчас тестирую вживую!',
+            showBannerAttachment: Boolean(activeBanner),
+          },
+        ]
+      : baseMessagesByChannel[activeChannel] ?? baseMessagesByChannel.showcase),
+    ...(customMessages[channelKey] ?? []),
+  ]
+
+  const sendMessage = (e: React.FormEvent) => {
+    e.preventDefault()
+    const text = draft.trim()
+    if (!text) return
+    const now = new Date()
+    const hh = String(now.getHours()).padStart(2, '0')
+    const mm = String(now.getMinutes()).padStart(2, '0')
+    const newMsg: ChatMessage = {
+      id: `custom-${Date.now()}`,
+      authorId: 'user',
+      authorName: metadata.author || 'denis_dev',
+      roleColor: '#42e686',
+      avatarSrc: activeIcon.src,
+      isUser: true,
+      time: `Сегодня, в ${hh}:${mm}`,
+      text,
+    }
+    setCustomMessages((prev) => ({
+      ...prev,
+      [channelKey]: [...(prev[channelKey] ?? []), newMsg],
+    }))
+    setDraft('')
+  }
+
+  const currentChannelMeta = CHANNELS.find((c) => c.id === activeChannel) ?? CHANNELS[0]
+
   return (
-    <div className="dc-scope" data-dc-theme={settings.discordTheme}>
-      <div className="dc-app">
-        {/* Status Bar for quick testing of Discord presence dot overlap */}
-        <div
-          style={{
-            padding: '8px 16px',
-            background: 'var(--dc-rail)',
-            borderBottom: '1px solid var(--dc-border)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 10,
-            fontSize: 12,
-          }}
-        >
-          <span style={{ color: 'var(--dc-text-muted)', fontWeight: 600 }}>
-            Discord Client Preview · Чат (40px), Участники (32px), Панель снизу (32px), Профиль (80px)
-          </span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ color: 'var(--dc-text-muted)' }}>Статус:</span>
-            <div className="segmented">
-              {STATUS_OPTIONS.map((st) => (
-                <button
-                  key={st.id}
-                  type="button"
-                  className={settings.discordStatus === st.id ? 'active' : ''}
-                  onClick={() => onChangeStatus(st.id)}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
-                >
-                  <span
-                    style={{
-                      width: 7,
-                      height: 7,
-                      borderRadius: '50%',
-                      background: st.color,
-                    }}
-                  />
-                  {st.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+    <div className="dc-scope" data-dc-theme={theme}>
+      <div className="dc-app dc-fullpage">
+        <div className={`dc-workspace${showMembers ? '' : ' no-members'}`}>
+          {/* 1. Left Server Rail */}
+          <aside className="dc-rail" aria-label="Серверы Discord">
+            <button
+              type="button"
+              className={`dc-server-btn is-blurple${activeServer === 'dm' ? ' active' : ''}`}
+              onClick={() => setActiveServer('dm')}
+              title="Личные сообщения"
+            >
+              <Sparkles size={20} />
+            </button>
 
-        {view === 'workspace' && (
-          <div className="dc-workspace">
-            {/* 1. Left Server Rail (48px server icon preview!) */}
-            <aside className="dc-rail" aria-label="Серверы Discord">
-              <div className="dc-server-btn is-blurple">
-                <Sparkles size={20} />
-              </div>
-              <div className="dc-rail-divider" />
-              <PresetBadge
-                label="48 r16"
-                fullSpecTitle="Discord Active Server Icon · 48×48px · border-radius: 16px"
-                radiusCss="16px"
-                showSpecs={settings.showSpecs}
-                hideSpecPill
-                showSafeZone={settings.showSafeZone}
-              >
-                <div
-                  className={`dc-server-btn active${settings.showCheckerboard ? ' checkerboard-bg' : ''}`}
-                  title="Активная иконка сервера (48×48 · r:16px)"
-                >
-                  <AssetMedia
-                    src={activeAsset.src}
-                    alt={metadata.title}
-                    mediaType={activeAsset.mediaType}
-                    className={`dc-avatar-media${shouldPixelate ? ' pixelated' : ''}`}
-                    playing={settings.videoPlaying}
-                    playbackRate={settings.videoPlaybackRate}
-                  />
+            <div className="dc-rail-divider" />
+
+            <button
+              type="button"
+              className={`dc-server-btn${activeServer === 'user' ? ' active' : ''}`}
+              onClick={() => setActiveServer('user')}
+              title={metadata.title}
+            >
+              <AssetMedia
+                src={activeIcon.src}
+                alt={metadata.title}
+                mediaType={activeIcon.mediaType}
+                className={`dc-avatar-media${shouldPixelate ? ' pixelated' : ''}`}
+              />
+            </button>
+
+            <button
+              type="button"
+              className={`dc-server-btn${activeServer === 'mc' ? ' active' : ''}`}
+              onClick={() => setActiveServer('mc')}
+              title="ModDev Hub"
+            >
+              MC
+            </button>
+
+            <button
+              type="button"
+              className={`dc-server-btn${activeServer === 'ui' ? ' active' : ''}`}
+              onClick={() => setActiveServer('ui')}
+              title="Design Guild"
+            >
+              UI
+            </button>
+          </aside>
+
+          {/* 2. Channels / DM Sidebar */}
+          <aside className="dc-channels-col">
+            {activeServer === 'user' && activeBanner ? (
+              <div className="dc-guild-banner-header">
+                <AssetMedia
+                  src={activeBanner.src}
+                  alt={`${metadata.title} server banner`}
+                  mediaType={activeBanner.mediaType}
+                  className="dc-guild-banner-media"
+                />
+                <div className="dc-guild-banner-scrim">
+                  <span>{metadata.title}</span>
                 </div>
-              </PresetBadge>
-              <div className="dc-server-btn">MC</div>
-              <div className="dc-server-btn">UI</div>
-            </aside>
-
-            {/* 2. Channel List + Bottom-Left User Area (32px) */}
-            <aside className="dc-channels-col">
+              </div>
+            ) : (
               <div className="dc-guild-header">
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {metadata.title}
+                  {serverTitle}
                 </span>
               </div>
+            )}
 
-              <div className="dc-channels-list">
-                <div className="dc-cat-label">Текстовые каналы</div>
-                <div className="dc-channel-item active">
-                  <Hash size={16} /> showcase
-                </div>
-                <div className="dc-channel-item">
-                  <Hash size={16} /> announcements
-                </div>
-                <div className="dc-channel-item">
-                  <Hash size={16} /> dev-updates
-                </div>
-                <div className="dc-channel-item">
-                  <Hash size={16} /> feedback
-                </div>
-              </div>
-
-              {/* Exact Bottom-Left User Area (32x32 + Nickname + Mic/Deafen/Settings) */}
-              <div className="dc-user-area">
-                <div className="dc-user-area-profile">
-                  {renderDiscordAvatar(activeAsset.src, 32, {
-                    isUser: true,
-                    status: settings.discordStatus,
-                    cutoutBg: 'var(--dc-user-panel)',
-                    hideSpecPill: true,
-                  })}
-                  <div style={{ minWidth: 0 }}>
-                    <div className="dc-user-area-name">{metadata.author}</div>
-                    <div className="dc-user-area-sub">{statusText}</div>
-                  </div>
-                </div>
-                <div className="dc-user-controls">
-                  <span className="dc-icon-btn">
-                    <Mic size={15} />
-                  </span>
-                  <span className="dc-icon-btn">
-                    <Headphones size={15} />
-                  </span>
-                  <span className="dc-icon-btn">
-                    <Settings size={15} />
-                  </span>
-                </div>
-              </div>
-            </aside>
-
-            {/* 3. Center Chat Stream (40x40 message avatars + 16x16 reply) */}
-            <section className="dc-chat-col">
-              <div className="dc-chat-header">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Hash size={18} style={{ color: 'var(--dc-text-muted)' }} />
-                  <span>showcase</span>
-                </div>
-                <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--dc-text-muted)' }}>
-                  Аватары в чате: 40×40px
-                </span>
-              </div>
-
-              <div className="dc-messages">
-                <div className="dc-msg-row">
-                  {renderDiscordAvatar(NEIGHBOR_DISCORD_USERS[0].avatarSrc, 40)}
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div className="dc-msg-header">
-                      <span className="dc-msg-author" style={{ color: NEIGHBOR_DISCORD_USERS[0].roleColor }}>
-                        {NEIGHBOR_DISCORD_USERS[0].name}
-                      </span>
-                      <span className="dc-msg-time">{NEIGHBOR_DISCORD_USERS[0].time}</span>
-                    </div>
-                    <div className="dc-msg-text">{NEIGHBOR_DISCORD_USERS[0].message}</div>
-                  </div>
-                </div>
-
-                {/* User's own message (40px) */}
-                <div className="dc-msg-row is-user">
-                  {renderDiscordAvatar(activeAsset.src, 40, { isUser: true, hideSpecPill: true })}
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div className="dc-msg-header">
-                      <span className="dc-msg-author" style={{ color: '#42e686' }}>
-                        {metadata.author}
-                      </span>
-                      <span className="dc-msg-time">Сегодня, в 16:10</span>
-                    </div>
-                    <div className="dc-msg-text">
-                      Обновил аватарку и иконку для <strong>{metadata.title}</strong>! Проверяю читаемость в чате 40px, в списке справа 32px и в панели слева-снизу.
-                    </div>
-                  </div>
-                </div>
-
-                {/* Neighbor replying to user (shows 16px mini reply avatar!) */}
-                <div className="dc-msg-row">
-                  {renderDiscordAvatar(NEIGHBOR_DISCORD_USERS[1].avatarSrc, 40)}
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div className="dc-reply-bar">
-                      {renderDiscordAvatar(activeAsset.src, 16, { isUser: true, hideSpecPill: true })}
-                      <strong style={{ color: '#42e686' }}>@{metadata.author}</strong>
+            <div className="dc-channels-list">
+              {activeServer === 'dm' ? (
+                <>
+                  <div className="dc-cat-label">Личные сообщения</div>
+                  {NEIGHBOR_DISCORD_USERS.slice(0, 4).map((u, idx) => (
+                    <button
+                      key={u.id}
+                      type="button"
+                      className={`dc-channel-item dc-channel-btn${idx === 0 ? ' active' : ''}`}
+                      onClick={() => openNeighborProfile(idx)}
+                    >
+                      {renderAvatar(u.avatarSrc, 28, { dotStatus: u.status, cutoutBg: 'var(--dc-sidebar)' })}
                       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        Обновил аватарку и иконку...
+                        {u.name}
                       </span>
-                    </div>
-                    <div className="dc-msg-header">
-                      <span className="dc-msg-author" style={{ color: NEIGHBOR_DISCORD_USERS[1].roleColor }}>
-                        {NEIGHBOR_DISCORD_USERS[1].name}
-                      </span>
-                      <span className="dc-msg-time">{NEIGHBOR_DISCORD_USERS[1].time}</span>
-                    </div>
-                    <div className="dc-msg-text">{NEIGHBOR_DISCORD_USERS[1].message}</div>
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <div className="dc-cat-label">Текстовые каналы</div>
+                  {CHANNELS.map((ch) => (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      className={`dc-channel-item dc-channel-btn${activeChannel === ch.id ? ' active' : ''}`}
+                      onClick={() => setActiveChannel(ch.id)}
+                    >
+                      <Hash size={16} />
+                      <span>{ch.name}</span>
+                    </button>
+                  ))}
+
+                  <div className="dc-cat-label" style={{ marginTop: 12 }}>
+                    Голосовые каналы
                   </div>
-                </div>
-
-                <div className="dc-msg-row is-user">
-                  {renderDiscordAvatar(activeAsset.src, 40, { isUser: true, hideSpecPill: true })}
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div className="dc-msg-header">
-                      <span className="dc-msg-author" style={{ color: '#42e686' }}>
-                        {metadata.author}
-                      </span>
-                      <span className="dc-msg-time">Сегодня, в 16:12</span>
+                  <button
+                    type="button"
+                    className={`dc-channel-item dc-channel-btn${inVoice ? ' active' : ''}`}
+                    onClick={() => setInVoice((v) => !v)}
+                  >
+                    <Volume2 size={16} />
+                    <span>Lounge</span>
+                  </button>
+                  {inVoice && (
+                    <div className="dc-voice-member">
+                      {renderAvatar(activeIcon.src, 22, { isUser: true })}
+                      <span>{metadata.author}</span>
                     </div>
-                    <div className="dc-msg-text">{metadata.summary}</div>
+                  )}
+                </>
+              )}
+            </div>
+
+            {inVoice && (
+              <div className="dc-voice-connected">
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: '#23a55a' }}>
+                    Голосовая связь подключена
                   </div>
+                  <div style={{ fontSize: 11, color: 'var(--dc-text-muted)' }}>Lounge / {serverTitle}</div>
                 </div>
+                <button
+                  type="button"
+                  className="dc-icon-btn"
+                  onClick={() => setInVoice(false)}
+                  title="Отключиться"
+                >
+                  <PhoneOff size={15} />
+                </button>
               </div>
+            )}
 
-              <div className="dc-chat-input-wrap">
-                <div className="dc-chat-input">Написать #showcase</div>
-              </div>
-            </section>
-
-            {/* 4. Right Member List (32x32 avatars with status cutout) */}
-            <aside className="dc-members-col" aria-label="Участники справа">
-              <div className="dc-cat-label">Разработчики — 1</div>
-              <div className="dc-member-row is-user">
-                {renderDiscordAvatar(activeAsset.src, 32, {
+            {/* Bottom-Left User Panel */}
+            <div className="dc-user-area">
+              <button
+                type="button"
+                className="dc-user-area-profile dc-reset-btn"
+                onClick={openUserProfile}
+                title="Открыть профиль и сменить статус"
+              >
+                {renderAvatar(activeIcon.src, 32, {
                   isUser: true,
-                  status: settings.discordStatus,
-                  cutoutBg: 'var(--dc-sidebar)',
-                  hideSpecPill: true,
+                  dotStatus: status,
+                  cutoutBg: 'var(--dc-user-panel)',
                 })}
-                <div style={{ minWidth: 0 }}>
+                <div style={{ minWidth: 0, textAlign: 'left' }}>
+                  <div className="dc-user-area-name">{metadata.author}</div>
+                  <div className="dc-user-area-sub">{statusText}</div>
+                </div>
+              </button>
+              <div className="dc-user-controls">
+                <button
+                  type="button"
+                  className={`dc-icon-btn dc-reset-btn${muted ? ' is-danger' : ''}`}
+                  onClick={() => setMuted((m) => !m)}
+                  title={muted ? 'Включить микрофон' : 'Выключить микрофон'}
+                >
+                  {muted ? <MicOff size={15} /> : <Mic size={15} />}
+                </button>
+                <button
+                  type="button"
+                  className={`dc-icon-btn dc-reset-btn${deafened ? ' is-danger' : ''}`}
+                  onClick={() => setDeafened((d) => !d)}
+                  title="Звук"
+                >
+                  <Headphones size={15} />
+                </button>
+                <button
+                  type="button"
+                  className="dc-icon-btn dc-reset-btn"
+                  onClick={openUserProfile}
+                  title="Профиль"
+                >
+                  <Settings size={15} />
+                </button>
+              </div>
+            </div>
+          </aside>
+
+          {/* 3. Center Chat Stream */}
+          <section className="dc-chat-col">
+            <div className="dc-chat-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                <Hash size={18} style={{ color: 'var(--dc-text-muted)', flexShrink: 0 }} />
+                <span>{activeServer === 'dm' ? NEIGHBOR_DISCORD_USERS[0].name : currentChannelMeta.name}</span>
+                {activeServer !== 'dm' && (
+                  <span className="dc-header-topic">{currentChannelMeta.topic}</span>
+                )}
+              </div>
+              <button
+                type="button"
+                className={`dc-icon-btn dc-reset-btn${showMembers ? ' is-active' : ''}`}
+                onClick={() => setShowMembers((v) => !v)}
+                title="Показать / скрыть список участников"
+              >
+                <Users size={17} />
+              </button>
+            </div>
+
+            <div className="dc-messages">
+              {visibleMessages.map((msg) => (
+                <div key={msg.id} className="dc-msg-row">
+                  {renderAvatar(msg.avatarSrc, 40, {
+                    isUser: msg.isUser,
+                    onClick: () => {
+                      if (msg.isUser) {
+                        openUserProfile()
+                      } else {
+                        const idx = NEIGHBOR_DISCORD_USERS.findIndex((u) => u.id === msg.authorId)
+                        if (idx >= 0) openNeighborProfile(idx)
+                      }
+                    },
+                  })}
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    {msg.replyTo && (
+                      <div className="dc-reply-bar">
+                        {renderAvatar(msg.replyTo.avatarSrc, 16, { isUser: msg.replyTo.isUser })}
+                        <strong style={{ color: msg.replyTo.roleColor }}>@{msg.replyTo.authorName}</strong>
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {msg.replyTo.preview}
+                        </span>
+                      </div>
+                    )}
+                    <div className="dc-msg-header">
+                      <button
+                        type="button"
+                        className="dc-msg-author dc-reset-btn"
+                        style={{ color: msg.roleColor }}
+                        onClick={() => {
+                          if (msg.isUser) {
+                            openUserProfile()
+                          } else {
+                            const idx = NEIGHBOR_DISCORD_USERS.findIndex((u) => u.id === msg.authorId)
+                            if (idx >= 0) openNeighborProfile(idx)
+                          }
+                        }}
+                      >
+                        {msg.authorName}
+                      </button>
+                      <span className="dc-msg-time">{msg.time}</span>
+                    </div>
+                    <div className="dc-msg-text">{msg.text}</div>
+                    {msg.showBannerAttachment && activeBanner && (
+                      <div className="dc-msg-attachment">
+                        <AssetMedia
+                          src={activeBanner.src}
+                          alt={activeBanner.name}
+                          mediaType={activeBanner.mediaType}
+                          className="dc-msg-attachment-media"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <form className="dc-chat-input-wrap" onSubmit={sendMessage}>
+              <div className="dc-chat-input-box">
+                <PlusCircle size={19} style={{ color: 'var(--dc-text-muted)', flexShrink: 0 }} />
+                <input
+                  type="text"
+                  className="dc-chat-input-field"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder={
+                    activeServer === 'dm'
+                      ? `Написать @${NEIGHBOR_DISCORD_USERS[0].name}`
+                      : `Написать #${currentChannelMeta.name}`
+                  }
+                />
+              </div>
+            </form>
+          </section>
+
+          {/* 4. Right Member List */}
+          {showMembers && (
+            <aside className="dc-members-col" aria-label="Участники">
+              <div className="dc-cat-label">Разработчики — 1</div>
+              <button
+                type="button"
+                className="dc-member-row dc-reset-btn"
+                onClick={openUserProfile}
+              >
+                {renderAvatar(activeIcon.src, 32, {
+                  isUser: true,
+                  dotStatus: status,
+                  cutoutBg: 'var(--dc-sidebar)',
+                })}
+                <div style={{ minWidth: 0, textAlign: 'left' }}>
                   <div className="dc-member-name" style={{ color: '#42e686' }}>
                     {metadata.author}
                   </div>
                   <div className="dc-member-activity">Играет в Minecraft</div>
                 </div>
-              </div>
+              </button>
 
               <div className="dc-cat-label" style={{ marginTop: 10 }}>
                 В сети — 4
               </div>
-              {NEIGHBOR_DISCORD_USERS.slice(0, 4).map((u) => (
-                <div key={u.id} className="dc-member-row">
-                  {renderDiscordAvatar(u.avatarSrc, 32, {
-                    status: u.status,
+              {NEIGHBOR_DISCORD_USERS.slice(0, 4).map((u, idx) => (
+                <button
+                  key={u.id}
+                  type="button"
+                  className="dc-member-row dc-reset-btn"
+                  onClick={() => openNeighborProfile(idx)}
+                >
+                  {renderAvatar(u.avatarSrc, 32, {
+                    dotStatus: u.status,
                     cutoutBg: 'var(--dc-sidebar)',
                   })}
-                  <div style={{ minWidth: 0 }}>
+                  <div style={{ minWidth: 0, textAlign: 'left' }}>
                     <div className="dc-member-name" style={{ color: u.roleColor }}>
                       {u.name}
                     </div>
                     {u.activity && <div className="dc-member-activity">{u.activity}</div>}
                   </div>
-                </div>
+                </button>
               ))}
 
               <div className="dc-cat-label" style={{ marginTop: 10 }}>
                 Не в сети — 1
               </div>
-              <div className="dc-member-row" style={{ opacity: 0.45 }}>
-                {renderDiscordAvatar(NEIGHBOR_DISCORD_USERS[4].avatarSrc, 32)}
+              <button
+                type="button"
+                className="dc-member-row dc-reset-btn"
+                style={{ opacity: 0.45 }}
+                onClick={() => openNeighborProfile(4)}
+              >
+                {renderAvatar(NEIGHBOR_DISCORD_USERS[4].avatarSrc, 32)}
                 <div className="dc-member-name">{NEIGHBOR_DISCORD_USERS[4].name}</div>
-              </div>
+              </button>
             </aside>
-          </div>
-        )}
+          )}
+        </div>
 
-        {view === 'profile' && (
-          <div className="dc-profile-stage">
-            {/* Compact Profile Popout (80px avatar) */}
-            <article className="dc-profile-card">
+        {/* Interactive Profile Popout / Full Modal */}
+        {profilePopout && (
+          <div className="dc-modal-overlay" onClick={() => setProfilePopout(null)}>
+            <article
+              className={`dc-profile-card${fullProfileOpen ? ' is-modal' : ''}`}
+              onClick={(e) => e.stopPropagation()}
+            >
               <div
                 className="dc-profile-banner"
-                style={{ background: activeAsset.diagnostics.dominantColor }}
-              />
-              <div className="dc-profile-body">
-                <div className="dc-profile-avatar-anchor">
-                  {renderDiscordAvatar(activeAsset.src, 80, {
-                    isUser: true,
-                    status: settings.discordStatus,
-                    cutoutBg: 'var(--dc-profile-bg)',
-                  })}
-                </div>
-
-                <div className="dc-profile-inner">
-                  <div>
-                    <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--dc-text-primary)' }}>
-                      {metadata.author}
-                    </div>
-                    <div style={{ fontSize: 13, color: 'var(--dc-text-muted)' }}>@{handle}</div>
-                  </div>
-
-                  <div style={{ borderTop: '1px solid var(--dc-border)', paddingTop: 10 }}>
-                    <div style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: 'var(--dc-text-muted)', marginBottom: 4 }}>
-                      О себе
-                    </div>
-                    <div style={{ fontSize: 13, lineHeight: 1.4 }}>{metadata.summary}</div>
-                  </div>
-
-                  <div>
-                    <div style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: 'var(--dc-text-muted)', marginBottom: 6 }}>
-                      Роли
-                    </div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-                      <span className="dc-role-chip">
-                        <Shield size={11} color="#42e686" /> Developer
-                      </span>
-                      <span className="dc-role-chip">
-                        <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#5865f2' }} />
-                        Creator
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                style={{ background: profilePopout.bannerColor }}
+              >
+                {profilePopout.isUser && activeBanner && (
+                  <AssetMedia
+                    src={activeBanner.src}
+                    alt="Profile Banner"
+                    mediaType={activeBanner.mediaType}
+                    className="dc-avatar-media"
+                  />
+                )}
+                <button
+                  type="button"
+                  className="dc-profile-close"
+                  onClick={() => setProfilePopout(null)}
+                  aria-label="Закрыть"
+                >
+                  <X size={15} />
+                </button>
               </div>
-            </article>
 
-            {/* Full Profile Modal (120px avatar) */}
-            <article className="dc-profile-card is-modal">
-              <div
-                className="dc-profile-banner"
-                style={{
-                  background: `linear-gradient(135deg, ${activeAsset.diagnostics.dominantColor} 0%, #1e1f22 100%)`,
-                }}
-              />
               <div className="dc-profile-body">
-                <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
-                  <div className="dc-profile-avatar-anchor">
-                    {renderDiscordAvatar(activeAsset.src, 120, {
-                      isUser: true,
-                      status: settings.discordStatus,
+                <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 }}>
+                  <div
+                    className="dc-profile-avatar-anchor"
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => setFullProfileOpen((v) => !v)}
+                    title={fullProfileOpen ? 'Компактный вид' : 'Открыть полный профиль'}
+                  >
+                    {renderAvatar(profilePopout.avatarSrc, fullProfileOpen ? 120 : 80, {
+                      isUser: profilePopout.isUser,
+                      dotStatus: profilePopout.isUser ? status : profilePopout.status,
                       cutoutBg: 'var(--dc-profile-bg)',
                     })}
                   </div>
+
                   <button
                     type="button"
-                    style={{
-                      marginBottom: 14,
-                      border: 'none',
-                      borderRadius: 5,
-                      background: '#248046',
-                      color: '#fff',
-                      fontWeight: 600,
-                      fontSize: 13,
-                      padding: '8px 16px',
-                      cursor: 'pointer',
-                    }}
+                    className="dc-profile-expand-btn"
+                    onClick={() => setFullProfileOpen((v) => !v)}
                   >
-                    Написать сообщение
+                    {fullProfileOpen ? 'Компактно' : 'Полный профиль'}
                   </button>
                 </div>
 
                 <div className="dc-profile-inner">
                   <div>
-                    <div style={{ fontSize: 21, fontWeight: 800, color: 'var(--dc-text-primary)' }}>
-                      {metadata.author}
+                    <div style={{ fontSize: fullProfileOpen ? 21 : 18, fontWeight: 800, color: 'var(--dc-text-primary)' }}>
+                      {profilePopout.name}
                     </div>
-                    <div style={{ fontSize: 13.5, color: 'var(--dc-text-muted)' }}>
-                      @{handle} • Профиль (120×120px)
-                    </div>
+                    <div style={{ fontSize: 13, color: 'var(--dc-text-muted)' }}>@{profilePopout.handle}</div>
                   </div>
 
-                  <div style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--dc-text-secondary)' }}>
-                    {metadata.summary}
+                  {profilePopout.isUser && (
+                    <div style={{ borderTop: '1px solid var(--dc-border)', paddingTop: 10 }}>
+                      <div className="dc-profile-sec-label">Статус</div>
+                      <div className="dc-status-picker">
+                        {STATUS_OPTIONS.map((st) => (
+                          <button
+                            key={st.id}
+                            type="button"
+                            className={status === st.id ? 'active' : ''}
+                            onClick={() => setStatus(st.id)}
+                          >
+                            <span className="dc-status-mini" style={{ background: st.color }} />
+                            <span>{st.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div style={{ borderTop: '1px solid var(--dc-border)', paddingTop: 10 }}>
+                    <div className="dc-profile-sec-label">О себе</div>
+                    <div style={{ fontSize: 13, lineHeight: 1.45 }}>{profilePopout.bio}</div>
+                  </div>
+
+                  <div>
+                    <div className="dc-profile-sec-label">Роли</div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                      <span className="dc-role-chip">
+                        <Shield size={11} color={profilePopout.roleColor} /> {profilePopout.roleLabel}
+                      </span>
+                      {profilePopout.isUser && (
+                        <span className="dc-role-chip">
+                          <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#5865f2' }} />
+                          Creator
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
             </article>
-          </div>
-        )}
-
-        {view === 'presets' && (
-          <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-                gap: 12,
-              }}
-            >
-              {(['dark', 'onyx', 'light'] as DiscordTheme[]).map((theme) => (
-                <div
-                  key={theme}
-                  className="dc-scope"
-                  data-dc-theme={theme}
-                  style={{
-                    background: 'var(--dc-chat)',
-                    border: '1px solid var(--dc-border)',
-                    borderRadius: 10,
-                    padding: 16,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 12,
-                  }}
-                >
-                  <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', color: 'var(--dc-text-muted)' }}>
-                    Discord {theme}
-                  </span>
-                  <div style={{ display: 'flex', alignItems: 'flex-end', gap: 14, flexWrap: 'wrap' }}>
-                    {[80, 48, 40, 32, 16].map((px) => (
-                      <div key={px} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
-                        {renderDiscordAvatar(activeAsset.src, px, {
-                          isUser: true,
-                          status: px === 80 || px === 32 ? settings.discordStatus : undefined,
-                          cutoutBg: 'var(--dc-chat)',
-                          hideSpecPill: true,
-                        })}
-                        <span style={{ fontFamily: 'var(--studio-mono)', fontSize: 10.5, color: 'var(--dc-text-muted)' }}>
-                          {px}px
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
           </div>
         )}
       </div>
