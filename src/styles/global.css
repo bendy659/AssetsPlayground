@@ -724,6 +724,34 @@ select {
   background: var(--ui-surface-hover);
 }
 
+.dock-download-btn {
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--ui-border-strong);
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
+}
+
+.dock-download-btn:hover:not(:disabled),
+.dock-download-btn.is-open {
+  background: var(--ui-surface-hover);
+  border-color: var(--ui-accent);
+}
+
+.dock-download-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .dock-share-btn {
   height: 34px;
   padding: 0 13px;
@@ -781,6 +809,58 @@ select {
 .dock-popover-item.active {
   background: var(--ui-surface-hover);
   color: var(--ui-text);
+}
+
+.bottom-dock-popover-download {
+  min-width: 230px;
+}
+
+.dock-popover-download-item {
+  padding: 7px 10px;
+}
+
+.dock-popover-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--ui-border-strong);
+  background: var(--ui-input-bg);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.dock-popover-thumb.is-banner {
+  width: 36px;
+  height: 22px;
+}
+
+.dock-popover-thumb img,
+.dock-popover-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dock-popover-download-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.dock-popover-meta {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ui-text-dim);
+}
+
+.dock-popover-divider {
+  height: 1px;
+  background: var(--ui-border);
+  margin: 4px 6px;
 }
 
 /* ==========================================================================
@@ -1484,6 +1564,21 @@ select {
   }
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 720px) {
+  .bottom-dock-wrap {
+    max-width: calc(100vw - 16px);
+  }
+  .bottom-dock {
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 18px;
+    padding: 6px;
+  }
+  .dock-divider {
+    display: none;
   }
 }
 

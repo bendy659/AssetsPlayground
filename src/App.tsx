@@ -12,6 +12,7 @@ import { YouTubePreview } from './components/youtube/YouTubePreview'
 import { createFallbackAvatar, DEFAULT_MOD_METADATA } from './data/demoAssets'
 import type { AppTheme, MediaAsset, ModMetadata, Platform } from './types/playground'
 import { analyzeImageSource, analyzeVideoSource, detectFileMediaType } from './utils/imageAnalyzer'
+import { downloadMediaAsset } from './utils/download'
 import {
   createMediaAssetFromExternalUrl,
   fetchShareFromCloudflare,
@@ -431,6 +432,46 @@ export function App() {
     setJustEntered(true)
   }
 
+  const handleDownloadIcon = useCallback(async () => {
+    if (!uploadedIcon) return
+    const result = await downloadMediaAsset(uploadedIcon, 'icon', metadata.title)
+    showToast(
+      result === 'downloaded'
+        ? 'Иконка скачана'
+        : 'Иконка открыта в новой вкладке (сервер ограничивает прямое скачивание)',
+    )
+  }, [uploadedIcon, metadata.title, showToast])
+
+  const handleDownloadBanner = useCallback(async () => {
+    if (!activeBanner) return
+    const result = await downloadMediaAsset(activeBanner, 'banner', metadata.title)
+    showToast(
+      result === 'downloaded'
+        ? 'Баннер скачан'
+        : 'Баннер открыт в новой вкладке (сервер ограничивает прямое скачивание)',
+    )
+  }, [activeBanner, metadata.title, showToast])
+
+  const handleDownloadAll = useCallback(async () => {
+    if (!uploadedIcon && !activeBanner) return
+    if (uploadedIcon) {
+      await downloadMediaAsset(uploadedIcon, 'icon', metadata.title)
+    }
+    if (activeBanner) {
+      if (uploadedIcon) {
+        await new Promise((resolve) => window.setTimeout(resolve, 180))
+      }
+      await downloadMediaAsset(activeBanner, 'banner', metadata.title)
+    }
+    showToast(
+      uploadedIcon && activeBanner
+        ? 'Иконка и баннер скачаны'
+        : uploadedIcon
+          ? 'Иконка скачана'
+          : 'Баннер скачан',
+    )
+  }, [uploadedIcon, activeBanner, metadata.title, showToast])
+
   return (
     <div className="app-root" data-ui-theme={theme}>
       {!hasEnteredPreview ? (
@@ -513,12 +554,17 @@ export function App() {
             settingsOpen={settingsOpen}
             shareOpen={shareOpen}
             initialPeek={justEntered}
+            uploadedIcon={uploadedIcon}
+            activeBanner={activeBanner}
             onSelectPlatform={(next) => {
               setPlatform(next)
               window.scrollTo({ top: 0 })
             }}
             onOpenSettings={() => setSettingsOpen(true)}
             onOpenShare={() => setShareOpen(true)}
+            onDownloadIcon={() => void handleDownloadIcon()}
+            onDownloadBanner={() => void handleDownloadBanner()}
+            onDownloadAll={() => void handleDownloadAll()}
           />
 
           <ShareModal
