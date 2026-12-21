@@ -116,45 +116,70 @@ export function analyzeImageSource(
   fileSizeBytes: number | null,
   mimeType: string,
 ): Promise<ImageDiagnostics> {
-  return new Promise((resolve) => {
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
-    img.onload = () => {
-      const width = img.naturalWidth || 0
-      const height = img.naturalHeight || 0
-      const aspectRatio = height > 0 ? width / height : 1
-      const isSquare = width > 0 && height > 0 && Math.abs(aspectRatio - 1) < 0.015
-      const hasTransparentCorners = detectModrinthTransparentCorners(img, width, height)
-      const { hasTransparency, dominantColor } = sampleTransparencyAndColor(img)
+  const load = (useCrossOrigin: boolean): Promise<ImageDiagnostics | null> =>
+    new Promise((resolve) => {
+      const img = new Image()
+      if (useCrossOrigin) img.crossOrigin = 'anonymous'
+      img.onload = () => {
+        const width = img.naturalWidth || 0
+        const height = img.naturalHeight || 0
+        const aspectRatio = height > 0 ? width / height : 1
+        const isSquare = width > 0 && height > 0 && Math.abs(aspectRatio - 1) < 0.015
+        const hasTransparentCorners = useCrossOrigin
+          ? detectModrinthTransparentCorners(img, width, height)
+          : false
+        const { hasTransparency, dominantColor } = useCrossOrigin
+          ? sampleTransparencyAndColor(img)
+          : { hasTransparency: false, dominantColor: '#2e5d4b' }
 
-      resolve({
-        width,
-        height,
-        aspectRatio,
-        isSquare,
-        fileSizeBytes,
-        mimeType,
-        hasTransparency,
-        hasTransparentCorners,
-        isAutoPixelatedOnModrinth: width > 0 && width < 32,
-        dominantColor,
-      })
+        resolve({
+          width,
+          height,
+          aspectRatio,
+          isSquare,
+          fileSizeBytes,
+          mimeType,
+          hasTransparency,
+          hasTransparentCorners,
+          isAutoPixelatedOnModrinth: width > 0 && width < 32,
+          dominantColor,
+        })
+      }
+      img.onerror = () => resolve(null)
+      img.src = src
+    })
+
+  return load(true).then((result) => {
+    if (result) return result
+    if (/^https?:\/\//i.test(src)) {
+      return load(false).then(
+        (fallbackResult) =>
+          fallbackResult ?? {
+            width: 0,
+            height: 0,
+            aspectRatio: 1,
+            isSquare: true,
+            fileSizeBytes,
+            mimeType,
+            hasTransparency: false,
+            hasTransparentCorners: false,
+            isAutoPixelatedOnModrinth: false,
+            dominantColor: '#2e5d4b',
+          },
+      )
     }
-    img.onerror = () => {
-      resolve({
-        width: 0,
-        height: 0,
-        aspectRatio: 1,
-        isSquare: true,
-        fileSizeBytes,
-        mimeType,
-        hasTransparency: false,
-        hasTransparentCorners: false,
-        isAutoPixelatedOnModrinth: false,
-        dominantColor: '#2e5d4b',
-      })
+    return {
+      width: 0,
+      height: 0,
+      aspectRatio: 1,
+      isSquare: true,
+      fileSizeBytes,
+      mimeType,
+      hasTransparency: false,
+      hasTransparentCorners: false,
+      isAutoPixelatedOnModrinth: false,
+      dominantColor: '#2e5d4b',
     }
-    img.src = src
   })
 }
 

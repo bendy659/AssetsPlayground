@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, ChevronUp, SlidersHorizontal } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronUp, Share2, SlidersHorizontal } from 'lucide-react'
 import type { AppTheme, Platform } from '../../types/playground'
 
 export const PLATFORM_LIST: { id: Platform; label: string; color: string }[] = [
@@ -14,9 +14,11 @@ interface BottomDockProps {
   platform: Platform
   theme: AppTheme
   settingsOpen: boolean
+  shareOpen?: boolean
   initialPeek?: boolean
   onSelectPlatform: (platform: Platform) => void
   onOpenSettings: () => void
+  onOpenShare: () => void
 }
 
 const EDGE_TRIGGER_PX = 28
@@ -26,10 +28,13 @@ export function BottomDock({
   platform,
   theme,
   settingsOpen,
+  shareOpen = false,
   initialPeek = false,
   onSelectPlatform,
   onOpenSettings,
+  onOpenShare,
 }: BottomDockProps) {
+  const modalOpen = settingsOpen || shareOpen
   const [dockActive, setDockActive] = useState(false)
   const [dockHovered, setDockHovered] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -49,12 +54,12 @@ export function BottomDock({
   }, [initialPeek])
 
   useEffect(() => {
-    if (settingsOpen) {
+    if (modalOpen) {
       setMenuOpen(false)
       setDockActive(false)
       setDockHovered(false)
     }
-  }, [settingsOpen])
+  }, [modalOpen])
 
   // Passive window mousemove listener triggers dock at bottom edge without occluding any clicks!
   useEffect(() => {
@@ -66,7 +71,7 @@ export function BottomDock({
     }
 
     const onMouseMove = (e: MouseEvent) => {
-      if (settingsOpen) return
+      if (modalOpen) return
       const distFromBottom = window.innerHeight - e.clientY
       if (distFromBottom <= EDGE_TRIGGER_PX) {
         clearTimer()
@@ -98,7 +103,7 @@ export function BottomDock({
       window.removeEventListener('mousemove', onMouseMove)
       document.removeEventListener('mouseleave', onMouseLeaveWindow)
     }
-  }, [settingsOpen])
+  }, [modalOpen])
 
   const handleDockEnter = () => {
     if (hideTimerRef.current !== null) {
@@ -135,7 +140,7 @@ export function BottomDock({
     onSelectPlatform(PLATFORM_LIST[nextIdx].id)
   }
 
-  const visible = (dockActive || dockHovered || menuOpen || peeking) && !settingsOpen
+  const visible = (dockActive || dockHovered || menuOpen || peeking) && !modalOpen
 
   return (
     <div className="bottom-dock-layer" data-ui-theme={theme}>
@@ -214,6 +219,19 @@ export function BottomDock({
           >
             <SlidersHorizontal size={15} />
             <span>Настройки</span>
+          </button>
+
+          <button
+            type="button"
+            className="dock-share-btn"
+            onClick={() => {
+              setMenuOpen(false)
+              onOpenShare()
+            }}
+            title="Поделиться ссылкой или файлом"
+          >
+            <Share2 size={15} />
+            <span>Поделиться</span>
           </button>
         </nav>
       </div>

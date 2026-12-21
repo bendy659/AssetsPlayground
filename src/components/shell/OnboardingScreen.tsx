@@ -1,5 +1,7 @@
-import { ArrowRight, CheckCircle2, Moon, Sparkles, Sun } from 'lucide-react'
+import { useRef } from 'react'
+import { ArrowRight, CheckCircle2, FileUp, Moon, Sparkles, Sun } from 'lucide-react'
 import type { AppTheme, MediaAsset, ModMetadata } from '../../types/playground'
+import { PRESET_FILE_EXTENSION } from '../../utils/share'
 import { MediaDropzone } from './MediaDropzone'
 
 interface OnboardingScreenProps {
@@ -10,14 +12,17 @@ interface OnboardingScreenProps {
   metadata: ModMetadata
   theme: AppTheme
   onUploadIcons: (files: FileList | File[]) => void
+  onAddIconUrl: (url: string) => void
   onSelectIcon: (id: string) => void
   onRemoveIcon: (id: string) => void
   onUploadBanners: (files: FileList | File[]) => void
+  onAddBannerUrl: (url: string) => void
   onSelectBanner: (id: string) => void
   onRemoveBanner: (id: string) => void
   onUpdateMetadata: (patch: Partial<ModMetadata>) => void
   onChangeTheme: (theme: AppTheme) => void
   onStartPreview: () => void
+  onImportPresetFile: (file: File) => void
 }
 
 const ALL_LOADERS = ['Fabric', 'NeoForge', 'Forge', 'Quilt']
@@ -30,16 +35,20 @@ export function OnboardingScreen({
   metadata,
   theme,
   onUploadIcons,
+  onAddIconUrl,
   onSelectIcon,
   onRemoveIcon,
   onUploadBanners,
+  onAddBannerUrl,
   onSelectBanner,
   onRemoveBanner,
   onUpdateMetadata,
   onChangeTheme,
   onStartPreview,
+  onImportPresetFile,
 }: OnboardingScreenProps) {
   const hasAnyAsset = icons.length > 0 || banners.length > 0
+  const presetInputRef = useRef<HTMLInputElement | null>(null)
 
   const toggleLoader = (loader: string) => {
     const exists = metadata.loaders.includes(loader)
@@ -80,6 +89,7 @@ export function OnboardingScreen({
               assets={icons}
               activeId={activeIconId}
               onUpload={onUploadIcons}
+              onAddUrl={onAddIconUrl}
               onSelect={onSelectIcon}
               onRemove={onRemoveIcon}
             />
@@ -99,6 +109,7 @@ export function OnboardingScreen({
               assets={banners}
               activeId={activeBannerId}
               onUpload={onUploadBanners}
+              onAddUrl={onAddBannerUrl}
               onSelect={onSelectBanner}
               onRemove={onRemoveBanner}
             />
@@ -106,11 +117,32 @@ export function OnboardingScreen({
         </section>
 
         {!hasAnyAsset ? (
-          <div className="onboarding-gate-hint">
-            <Sparkles size={15} />
-            <span>
-              Добавьте хотя бы одну иконку или баннер (перетащите, выберите файл или нажмите <span className="kbd">Ctrl+V</span>), чтобы настроить отображение и открыть предпросмотр.
-            </span>
+          <div className="onboarding-gate-hint onboarding-gate-hint-row">
+            <div className="onboarding-gate-hint-text">
+              <Sparkles size={15} />
+              <span>
+                Добавьте иконку или баннер (перетащите, выберите или <span className="kbd">Ctrl+V</span>) — либо откройте файл-пресет <span className="kbd">{PRESET_FILE_EXTENSION}</span>.
+              </span>
+            </div>
+            <button
+              type="button"
+              className="onboarding-preset-btn"
+              onClick={() => presetInputRef.current?.click()}
+            >
+              <FileUp size={14} />
+              <span>Открыть пресет</span>
+            </button>
+            <input
+              ref={presetInputRef}
+              type="file"
+              accept={PRESET_FILE_EXTENSION}
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                if (file) onImportPresetFile(file)
+                e.target.value = ''
+              }}
+            />
           </div>
         ) : (
           <div className="onboarding-settings-reveal">

@@ -14,9 +14,11 @@ interface SettingsDrawerProps {
   onClose: () => void
   onChangeTheme: (theme: AppTheme) => void
   onUploadIcons: (files: FileList | File[]) => void
+  onAddIconUrl: (url: string) => void
   onSelectIcon: (id: string) => void
   onRemoveIcon: (id: string) => void
   onUploadBanners: (files: FileList | File[]) => void
+  onAddBannerUrl: (url: string) => void
   onSelectBanner: (id: string) => void
   onRemoveBanner: (id: string) => void
   onUpdateMetadata: (patch: Partial<ModMetadata>) => void
@@ -35,9 +37,11 @@ export function SettingsDrawer({
   onClose,
   onChangeTheme,
   onUploadIcons,
+  onAddIconUrl,
   onSelectIcon,
   onRemoveIcon,
   onUploadBanners,
+  onAddBannerUrl,
   onSelectBanner,
   onRemoveBanner,
   onUpdateMetadata,
@@ -115,6 +119,7 @@ export function SettingsDrawer({
               assets={icons}
               activeId={activeIconId}
               onUpload={onUploadIcons}
+              onAddUrl={onAddIconUrl}
               onSelect={onSelectIcon}
               onRemove={onRemoveIcon}
               compact
@@ -131,6 +136,7 @@ export function SettingsDrawer({
               assets={banners}
               activeId={activeBannerId}
               onUpload={onUploadBanners}
+              onAddUrl={onAddBannerUrl}
               onSelect={onSelectBanner}
               onRemove={onRemoveBanner}
               compact

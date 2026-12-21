@@ -1,0 +1,9 @@
+name = "assets-playground-share"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+
+# После создания KV namespace (`npx wrangler kv namespace create SHARES`)
+# вставьте полученный id ниже:
+[[kv_namespaces]]
+binding = "SHARES"
+id = "e1665ae508244c328e77b50221cca866"

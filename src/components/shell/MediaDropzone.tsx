@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Film, Image as ImageIcon, LayoutTemplate, Plus, Upload, X } from 'lucide-react'
+import { Film, Image as ImageIcon, LayoutTemplate, Link2, Plus, Upload, X } from 'lucide-react'
 import type { MediaAsset } from '../../types/playground'
 import { AssetMedia } from './AssetMedia'
 
@@ -8,6 +8,7 @@ interface MediaDropzoneProps {
   assets: MediaAsset[]
   activeId: string | null
   onUpload: (files: FileList | File[]) => void
+  onAddUrl?: (url: string) => void
   onSelect: (id: string) => void
   onRemove: (id: string) => void
   compact?: boolean
@@ -18,12 +19,21 @@ export function MediaDropzone({
   assets,
   activeId,
   onUpload,
+  onAddUrl,
   onSelect,
   onRemove,
   compact = false,
 }: MediaDropzoneProps) {
   const inputRef = useRef<HTMLInputElement | null>(null)
   const [isDragging, setIsDragging] = useState(false)
+  const [urlDraft, setUrlDraft] = useState('')
+
+  const submitUrl = () => {
+    const trimmed = urlDraft.trim()
+    if (!trimmed || !onAddUrl) return
+    onAddUrl(trimmed)
+    setUrlDraft('')
+  }
 
   const isBanner = kind === 'banner'
   const title = isBanner ? 'Загрузить баннер' : 'Загрузить иконку или видео'
@@ -97,6 +107,34 @@ export function MediaDropzone({
           </span>
         )}
       </div>
+
+      {onAddUrl && (
+        <div className="media-url-row">
+          <Link2 size={13} className="media-url-icon" />
+          <input
+            type="url"
+            className="media-url-input"
+            value={urlDraft}
+            onChange={(e) => setUrlDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                submitUrl()
+              }
+            }}
+            placeholder={isBanner ? 'Или вставьте URL баннера...' : 'Или вставьте URL иконки...'}
+          />
+          <button
+            type="button"
+            className="media-url-submit"
+            onClick={submitUrl}
+            disabled={!urlDraft.trim()}
+            title="Загрузить по URL"
+          >
+            <Plus size={14} />
+          </button>
+        </div>
+      )}
 
       {assets.length > 0 && (
         <div className={`media-tray ${isBanner ? 'is-banner' : 'is-icon'}`}>
