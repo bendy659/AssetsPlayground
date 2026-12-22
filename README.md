@@ -1,6 +1,6 @@
 # Assets Playground
 
-**Онлайн-версия:** https://bendy659.github.io/AssetsPlayground/
+**Онлайн-версия:** https://bmprojects-development.github.io/AssetsPlayground/
 
 **Assets Playground** — это интерактивный веб-инструмент для предпросмотра и проверки иконок, аватарок, баннеров, превью и видео-ассетов в реальных интерфейсах популярных платформ перед публикацией.
 
